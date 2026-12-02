@@ -525,7 +525,7 @@ const clamp = (value,min,max) => Math.min(max,Math.max(min,value));
 const choose = items => items[Math.floor(Math.random()*items.length)];
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const front={turn:0,wave:0}, back={turn:1,wave:0};
-const greetingDuration=1.8;
+const greetingDuration=.82;
 let state='intro', best=0, score=0, streak=0, elapsed=0, round=0, spawnAt=0, deck=[], recordAtStart=0;
 let captured=0, missed=0, platesHit=0, ordersCompleted=0, bestFoodChain=0, feverTimer=0, feverCooldown=0, shieldCharges=0, magnetTimer=0, slowTimer=0, currentOrder=null, previousOrderFood=null, dailyAwardedThisRun=[], runAchievements=[];
 let lane=0, player=0, scrolling=0, feedbackTime=0, greetingTime=0, gesture=null, soundOn=false, audio=null;
@@ -603,7 +603,7 @@ function notePerformance(event) {
 }
 
 function adjustDifficulty() {
-  if(elapsed<11 || elapsed-lastDifficultyCheck<8)return;
+  if(elapsed<8 || elapsed-lastDifficultyCheck<6)return;
   lastDifficultyCheck=elapsed;
   if(recentPerformance.length<4)return;
   const window=recentPerformance.splice(0);
@@ -691,7 +691,7 @@ function updateHud() {
   get('fever-label').hidden=feverTimer<=0;
   get('fever-timer').textContent=Math.ceil(feverTimer);
   stage.classList.toggle('fever',feverTimer>0);
-  get('power-status').textContent=(shieldCharges?'🛡️'+shieldCharges+' ':'')+(magnetTimer>0?'🧲'+Math.ceil(magnetTimer)+'s ':'')+(slowTimer>0?'⏳'+Math.ceil(slowTimer)+'s':'')||'🎁 ¡Atrapa poderes!';
+  get('power-status').textContent=(shieldCharges?'🛡️'+shieldCharges+' ':'')+(magnetTimer>0?'🧲'+Math.ceil(magnetTimer)+'s ':'')+(slowTimer>0?'⏳'+Math.ceil(slowTimer)+'s':'')||'🎁 '+(captured%5)+'/5 para poder';
   get('streak-track').innerHTML=foods.map(kind=>'<span class="streak-tile '+(foodCounts.get(kind)>=2?'hot':'')+'" title="'+foodLabels[kind]+'">'+foodIcons[kind]+' '+(foodCounts.get(kind)||0)+'</span>').join('');
 }
 
@@ -769,11 +769,21 @@ function updateOrderOnFood(kind){
     startOrder();
   }else renderOrder();
 }
-function activatePower(kind){
-  if(kind==='power-shield'){shieldCharges=Math.min(2,shieldCharges+1);announce('🛡️ ¡Escudo obtenido!',false,.9,true)}
-  if(kind==='power-magnet'){magnetTimer=8;announce('🧲 ¡Imán 8s!',false,.9,true)}
-  if(kind==='power-slow'){slowTimer=7;announce('⏳ ¡Tiempo lento 7s!',false,.9,true)}
+function activatePower(kind,quiet=false){
+  if(kind==='power-shield'){shieldCharges=Math.min(2,shieldCharges+1);if(!quiet)announce('🛡️ ¡Escudo obtenido!',false,.9,true)}
+  if(kind==='power-magnet'){magnetTimer=8;if(!quiet)announce('🧲 ¡Imán 8s!',false,.9,true)}
+  if(kind==='power-slow'){slowTimer=7;if(!quiet)announce('⏳ ¡Tiempo lento 7s!',false,.9,true)}
   world.burst(player,pickZ);playTone('combo');
+}
+// Los poderes se conceden por recoger comida: nunca compiten con un alimento ni rompen rachas.
+function grantProgressPower(){
+  if(!captured||captured%5!==0)return '';
+  const kinds=['power-shield','power-magnet','power-slow'];
+  const labels={'power-shield':'🛡️ Escudo','power-magnet':'🧲 Imán','power-slow':'⏳ Tiempo lento'};
+  let kind=kinds[(captured/5-1)%kinds.length];
+  if(kind==='power-shield'&&shieldCharges>=2)kind='power-magnet';
+  activatePower(kind,true);
+  return labels[kind];
 }
 function countdownExtras(dt){
   feverTimer=Math.max(0,feverTimer-dt);feverCooldown=Math.max(0,feverCooldown-dt);
@@ -781,24 +791,21 @@ function countdownExtras(dt){
   if(currentOrder){currentOrder.left-=dt;if(currentOrder.left<=0){startOrder();}}
   renderOrder();
 }
-function serve(z) {
+function serve(z,starter=false) {
   const lanes=[-1,0,1];
-  const track=choose(lanes);
-  // Alimentos aleatorios con leve preferencia por los pendientes del pedido.
+  const track=starter?0:choose(lanes);
+  // Alimentos aleatorios con preferencia por pedidos; primera comida accesible en el centro.
   const pending=currentOrder?Object.keys(currentOrder.needed).filter(k=>currentOrder.done[k]<currentOrder.needed[k]):[];
-  const food=pending.length&&Math.random()<.43?choose(pending):nextFood();
+  const food=starter&&pending.length?choose(pending):pending.length&&Math.random()<.43?choose(pending):nextFood();
   add(food,track,z);
   const options=lanes.filter(n=>n!==track);
   const settings=difficultyLevels[currentDifficulty];
-  if(Math.random()<settings.plateChance) {
+  if(!starter&&Math.random()<settings.plateChance) {
     const first=choose(options);
     add('plate',first,z);
     if(Math.random()<settings.extraPlate) add('plate',options.find(x=>x!==first),z);
   }
-  // Los poderes solo ocupan un carril libre para no ocultar alimentos.
-  const occupied=objects.filter(o=>o.node.position.z===z).map(o=>o.track);
-  const available=lanes.filter(n=>!occupied.includes(n));
-  if(available.length&&Math.random()<.12) add(choose(['power-shield','power-magnet','power-slow']),choose(available),z);
+  // Ningún escudo, imán ni reloj aparece como alternativa a una comida en la pista.
 }
 
 function startGame() {
@@ -816,12 +823,14 @@ function startGame() {
   lastDifficultyCheck=0;
   updateDifficultyDisplay();
   startOrder();
-  spawnAt=2.1;
-  // Tiempo mínimo de reacción razonable incluso en Extremo.
-  const lead=Math.max(0,difficultyLevels[currentDifficulty].speed-1)*6.2;
-  serve(-5.2-lead);
-  serve(-19.5-lead);
-  serve(-33.8-lead);
+  spawnAt=.62;
+  // Acción desde el primer segundo: cuatro filas cercanas sin esperas prolongadas.
+  // Los niveles muy rápidos dejan distancia de reacción adicional.
+  const lead=Math.max(0,difficultyLevels[currentDifficulty].speed-1)*5.4;
+  serve(-4.2-lead,true);
+  serve(-12.5-lead);
+  serve(-20.8-lead);
+  serve(-29.1-lead);
   feedback.classList.remove('show');
   shareStatus.hidden=true;
   resultCard=null;
@@ -834,8 +843,8 @@ function startGame() {
 
 function greet(dt) {
   if(!menu.open && !document.hidden)greetingTime+=dt;
-  const turn=clamp((greetingTime-.98)/.65,0,1);
-  const hand=clamp(Math.min(greetingTime/.23,(.98-greetingTime)/.21),0,1);
+  const turn=clamp((greetingTime-.34)/.34,0,1);
+  const hand=clamp(Math.min(greetingTime/.14,(.59-greetingTime)/.15),0,1);
   if(turn>=.9 && greeting.textContent!=='¡Vamos!')greeting.textContent='¡Vamos!';
   world.render(greetingTime,dt,0,false,0,reducedMotion.matches
     ? (turn>=.8?back:front)
@@ -925,6 +934,7 @@ function scoreItem(object) {
   const bonus=foodCounts.get(kind)||0;
   foodCounts.set(kind,bonus+1);
   captured++;profile.lifetimeFood=(profile.lifetimeFood||0)+1;
+  const awardedPower=grantProgressPower();
   bestFoodChain=Math.max(bestFoodChain,bonus+1);
   if(bonus+1>=4)unlockAchievement('streak');
   if(profile.lifetimeFood>=50)unlockAchievement('veteran');
@@ -942,7 +952,8 @@ function scoreItem(object) {
   const details=['¡'+foodLabels[kind]+'!','+'+earned];
   if(bonus)details.push('🔥'+bonus);
   if(combo)details.push('Combo');
-  announce(details.join(' · '),false,.9,true);
+  if(awardedPower)details.push('🎁 '+awardedPower);
+  announce(details.join(' · '),false,awardedPower?1.15:.9,true);
   updateOrderOnFood(kind);
   world.burst(player,pickZ);
   playTone(combo?'combo':'point');
@@ -967,8 +978,8 @@ function updateGame(dt) {
   const deltaZ=(8.5+7.5*progress)*difficultyLevels[currentDifficulty].speed*(slowTimer>0?.62:1)*dt;
   scrolling+=deltaZ;
   if(elapsed>=spawnAt) {
-    serve(-34);
-    spawnAt=elapsed+(1.76-.62*progress)*difficultyLevels[currentDifficulty].spawnFactor;
+    serve(-29);
+    spawnAt=elapsed+(1.23-.25*progress)*difficultyLevels[currentDifficulty].spawnFactor;
   }
   for(let i=objects.length-1;i>=0;i--) {
     const object=objects[i];
