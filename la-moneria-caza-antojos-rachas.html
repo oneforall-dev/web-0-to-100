@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#241339">
 <meta name="description" content="Caza Antojos de La Monería: recoge churros, hallacas, empanadas, helados y waffles; consigue rachas y comparte tu premio.">
-<title>Caza Antojos · La Monería · Rachas</title>
+<title>Caza Antojos · La Monería · Arcade</title>
 <style>:root{color-scheme:dark;--ink:#241339;--deep:#190d2b;--panel:#301c49;--line:#563965;--cream:#fff0d0;--muted:#dac3e2;--orange:#ffb655;--purple:#b998fa;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box}body{min-height:100svh;margin:0;background:radial-gradient(ellipse at 87% 10%,#3e2454,transparent 47%),var(--ink);color:var(--cream);min-width:280px}
 button,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible,textarea:focus-visible{outline:3px solid #f6d5ff;outline-offset:4px}[hidden]{display:none!important}
@@ -40,6 +40,24 @@ dialog{width:min(440px,calc(100vw - 32px));color:var(--cream);background:var(--p
 .difficulty-status strong{color:#ffbf6c}.difficulty-status small{font-size:9px;letter-spacing:.08em;color:#d3b7e3}
 body[data-state="intro"] .difficulty-status,body[data-state="result"] .difficulty-status{display:none}
 @media(max-width:800px){.difficulty-chooser{max-width:500px;margin:11px 0}.difficulty-choice{font-size:13px;min-height:34px}.difficulty-status{top:49px;font-size:11px;padding:5px 8px}}
+/* Puntos ligeros: sin caja oscura para dejar ver los siguientes platos */
+.feedback{left:14px;top:21%;transform:translate(0,8px);text-shadow:0 2px 4px #250f33,1px 1px 2px #250f33,-1px -1px 2px #250f33;z-index:4;text-align:left!important;max-width:calc(100% - 28px);font-size:clamp(14px,2.6vw,22px)!important;line-height:1.1!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;white-space:normal!important;width:auto!important;pointer-events:none}
+@keyframes score{0%{opacity:0;transform:translate(0,8px) scale(.9)}20%,75%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(0,-10px)}}
+.mode-chooser{border:0;padding:0;margin:12px 0 8px;max-width:410px}.mode-chooser legend{color:#ddc1ee;font-size:11px;font-weight:800;letter-spacing:.1em}
+.mode-options{display:flex;gap:8px}.mode-choice,.skin-choice{border:1px solid #8b6699;background:#36214d;color:#fff0d0;border-radius:8px;padding:9px 12px;font-size:12px;font-weight:800;min-height:38px}
+.mode-choice[aria-pressed="true"],.skin-choice[aria-pressed="true"]{background:#ffbc68;color:#2e1739;border-color:#ffe0a6}
+.skin-chooser{margin:9px 0 13px;max-width:410px}.skin-chooser>strong{color:#e7c7e8;font-size:11px;letter-spacing:.08em}.skin-options{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}.skin-choice{padding:6px 9px;min-height:30px}.skin-choice:disabled{opacity:.55}
+.replay-panel{margin:14px 0 20px;max-width:430px}.replay-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 7px;border-top:1px solid #63476a;padding-top:10px}.replay-panel-head strong{font-size:13px}.replay-panel-head span,.replay-panel-head small{color:#c9b0d7;font-size:11px}
+.quest-list{display:grid;gap:5px}.quest-row{display:flex;justify-content:space-between;gap:8px;color:#ebd7ea;font-size:12px;padding:6px 8px;border:1px solid #664776;border-radius:7px}.quest-row.done{border-color:#b59b63;color:#ffe0aa}.quest-row b{white-space:nowrap}
+.achievement-list{display:flex;gap:5px;flex-wrap:wrap}.achievement{font-size:11px;padding:5px 7px;background:#332048;border:1px solid #5b446b;border-radius:7px}.achievement.locked{opacity:.48}
+.board-filters{display:flex;gap:7px;margin:7px 0}.board-filters select{background:#37244b;color:#fff0d0;border:1px solid #765486;border-radius:7px;padding:6px 8px;font-size:11px;max-width:50%}.leaderboard{font-size:12px;color:#e8d8ea}.leader-row{display:flex;gap:7px;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid #553c63}.leader-row span:last-child{color:#ffcf8c}.leader-empty{color:#bb9dc6;font-size:12px}
+.game-dock{display:none;gap:5px;margin-top:3px;padding:4px 1px 7px;color:#f9e1eb}.game-dock-top{display:flex;gap:8px;justify-content:space-between;align-items:center;font-size:11px;font-weight:800}.game-dock-top #order-status{max-width:73%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.game-dock-top #power-status{white-space:nowrap}.streak-track{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.streak-tile{background:#39244f;border-radius:6px;font-size:10px;font-weight:750;text-align:center;line-height:1.25;padding:4px 1px;border:1px solid #6e4a7a;white-space:nowrap;overflow:hidden}.streak-tile.hot{color:#ffd477;border-color:#d79b4e}
+body:is([data-state="playing"],[data-state="paused"],[data-state="greeting"]) .game-dock{display:grid}
+.fever-label{position:absolute;left:50%;top:12%;transform:translateX(-50%);color:#ffe89e;text-shadow:0 1px 4px #2a143c,0 0 10px #f9a935;pointer-events:none;z-index:4;font-weight:900;font-size:clamp(12px,2.5vw,20px);white-space:nowrap}
+.stage.fever{border-color:#ffd36b;box-shadow:0 0 0 2px #c28e4d,0 0 22px #f4bc6375}
+.result-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0}.result-stat{font-size:12px;border:1px solid #6e4b7c;padding:7px 9px;border-radius:8px}.result-stat b{display:block;color:#ffca82;font-size:17px;margin-top:2px}
+.result-challenge{font-weight:750;font-size:13px;color:#ffca82;margin:10px 0}
+@media(max-width:800px){body:is([data-state="greeting"],[data-state="playing"],[data-state="paused"]) .stage{height:clamp(255px,calc(100svh - 192px),645px)}.game-dock-top{font-size:10px}.streak-tile{font-size:9px}.replay-panel{max-width:480px}.feedback{top:20%;left:10px}}
 </style>
 </head>
 <body>
@@ -55,16 +73,27 @@ body[data-state="intro"] .difficulty-status,body[data-state="result"] .difficult
 <h1>CAZA<br><em>ANTOJOS<span>!</span></em></h1>
 <p class="description">Atrapa lo dulce y lo salado. Esquiva los platos vacíos y supera tu récord.</p>
 <fieldset class="difficulty-chooser" aria-label="Selecciona dificultad inicial">
-<legend>ELIGE TU NIVEL INICIAL</legend><div class="difficulty-options" id="difficulty-options">
+<legend>ELIGE TU NIVEL INICIAL</legend>
+<div class="difficulty-options" id="difficulty-options">
 <button class="difficulty-choice" data-difficulty="0" type="button" aria-pressed="false">Novato</button>
 <button class="difficulty-choice" data-difficulty="1" type="button" aria-pressed="false">Fácil</button>
 <button class="difficulty-choice" data-difficulty="2" type="button" aria-pressed="true">Normal</button>
 <button class="difficulty-choice" data-difficulty="3" type="button" aria-pressed="false">Medio</button>
 <button class="difficulty-choice" data-difficulty="4" type="button" aria-pressed="false">Oro</button>
 <button class="difficulty-choice" data-difficulty="5" type="button" aria-pressed="false">Extremo</button>
-</div><p id="difficulty-preview" class="difficulty-preview">Normal: velocidad 1× · dificultad adaptable a tus rachas.</p></fieldset>
+</div>
+<p id="difficulty-preview" class="difficulty-preview">Normal: velocidad 1× · dificultad adaptable a tus rachas.</p>
+</fieldset>
+<fieldset class="mode-chooser" aria-label="Duración de partida"><legend>DURACIÓN</legend>
+<div class="mode-options"><button type="button" class="mode-choice" data-mode="classic" aria-pressed="true">Clásico · 90 s</button><button type="button" class="mode-choice" data-mode="quick" aria-pressed="false">Rápido · 30 s</button></div></fieldset>
+<div class="skin-chooser" id="skin-chooser"><strong>VISTE AL MONO</strong><div class="skin-options" id="skin-options"></div></div>
 <button id="start" class="action" type="button" disabled>Jugar ahora <span class="play-icon" aria-hidden="true"></span></button>
-<div class="intro-info"><span>3 rondas · 90 segundos</span><span><span aria-hidden="true">★</span> Récord <strong id="best">0</strong></span></div>
+<div class="intro-info"><span id="session-info">3 rondas · 90 segundos</span><span><span aria-hidden="true">★</span> Récord <strong id="best">0</strong></span></div>
+<section class="replay-panel" aria-label="Progreso en el juego">
+<div class="replay-panel-head"><strong>🎯 Desafíos de hoy</strong><span id="day-label"></span></div><div id="daily-quests" class="quest-list"></div>
+<div class="replay-panel-head"><strong>🏅 Logros y medallas</strong><span id="stars-total">0 ⭐</span></div><div id="achievement-list" class="achievement-list"></div>
+<div class="replay-panel-head"><strong>🏆 Mis mejores partidas</strong><small>Solo este dispositivo</small></div><div class="board-filters"><select id="board-period" aria-label="Periodo del ranking"><option value="today">Hoy</option><option value="week">Semana</option><option value="all" selected>Histórico</option></select><select id="board-mode" aria-label="Modo del ranking"><option value="classic">Clásico · 90s</option><option value="quick">Rápido · 30s</option></select></div><div id="local-leaderboard" class="leaderboard"></div>
+</section>
 </div>
 <div class="round-panel" hidden>
 <p id="round-tag" class="kicker"><span></span> RONDA 1 DE 3</p>
@@ -78,6 +107,8 @@ body[data-state="intro"] .difficulty-status,body[data-state="result"] .difficult
 <h2>¡Qué<br>antojo!</h2>
 <p id="final-score" class="final-score">0 <small>pts</small></p>
 <p class="description prize">Comparte esta captura con La Monería y recibe un premio en tu próxima compra.</p>
+<div class="result-stats" id="result-stats"></div>
+<p class="result-challenge" id="result-challenge" role="status"></p>
 <button id="share" class="action" type="button">Compartir captura <span aria-hidden="true">↗</span></button>
 <button id="again" class="quiet replay" type="button">Volver a jugar <span aria-hidden="true">↻</span></button>
 <button id="change-difficulty" class="quiet replay" type="button">Cambiar nivel</button>
@@ -90,11 +121,12 @@ body[data-state="intro"] .difficulty-status,body[data-state="result"] .difficult
 <div class="hud"><div class="hud-badge"><span id="points">0</span><small> PTS</small></div><div id="level" class="hud-level">RONDA 1 / 3</div><div class="hud-badge"><span id="timer">1:30</span></div></div>
 <div id="difficulty-status" class="difficulty-status" aria-live="polite">⚡ <strong id="difficulty-live">Normal</strong><span> · </span><span id="speed-live">1.0×</span><small> AUTO</small></div>
 <div id="greeting" class="greeting" role="status" hidden></div>
-<div id="feedback" class="feedback" aria-live="polite"></div>
+<div id="feedback" class="feedback" aria-live="polite"></div><div id="fever-label" class="fever-label" hidden>✨ ¡FIEBRE DORADA! <span id="fever-timer">8</span>s · x2</div>
 <div id="overlay" class="stage-overlay" hidden><div class="overlay-card"><h2 id="overlay-title">Pausa</h2><button id="resume" class="action" type="button">Seguir jugando <span class="play-icon" aria-hidden="true"></span></button></div></div>
 <p id="graphics-error" class="graphics-error" hidden>El escenario no se pudo cargar en este navegador.</p>
 </div>
 <div class="controls"><span class="desktop-controls"><kbd>←</kbd> <kbd>→</kbd> <span>Mueve al mono</span></span><div class="touch-controls" aria-label="Controles de movimiento"><button type="button" id="left" aria-label="Mover a la izquierda">←</button><button type="button" id="right" aria-label="Mover a la derecha">→</button></div><button id="pause" class="quiet pause" type="button" disabled>Pausar</button></div>
+<div id="game-dock" class="game-dock" aria-live="off"><div class="game-dock-top"><span id="order-status">🍽️ Próximo pedido</span><span id="power-status">🛡️ —</span></div><div id="streak-track" class="streak-track"></div></div>
 </div>
 </section>
 <footer class="strip" aria-label="Antojos del juego"><span>Churros</span><span>Hallacas</span><span>Empanadas</span><span>Helados</span><span>Waffles dulces</span><span>Waffles salados</span></footer>
@@ -243,7 +275,7 @@ body[data-state="intro"] .difficulty-status,body[data-state="result"] .difficult
     const facing=Math.cos(Math.PI*pose.turn);
     const back=facing<0;
     ctx.scale(.43+.57*Math.abs(facing),1);
-    const brown='#76414c',tan='#be7257', peach='#ffc18d', cream='#fff4db', cocoa='#452437';
+    const brown='#76414c',tan='#be7257', peach='#ffc18d', cream=({clasico:'#fff4db',oro:'#ffd46a',rosa:'#f5a3c3',cielo:'#9cdbe5'}[document.body.dataset.chefSkin]||'#fff4db'), cocoa='#452437';
     ellipse(-.24*s,-.13*s,.20*s,.145*s,brown);
     ellipse(.24*s,-.13*s,.20*s,.145*s,brown);
     ellipse(0,-.58*s,.45*s,.48*s,brown);
@@ -307,7 +339,12 @@ body[data-state="intro"] .difficulty-status,body[data-state="result"] .difficult
     ctx.translate(x,y-s*(.44+.072*Math.sin(age*4)));
     ctx.scale(s,s);
     ctx.rotate(Math.sin(age*2.7)*.075);
-    if(kind==='churros') {
+    if(kind.startsWith('power-')) {
+      ellipse(0,-.02,.45,.42,'#6a4089');
+      ellipse(0,-.045,.37,.35,kind==='power-shield'?'#7bdad2':kind==='power-magnet'?'#dd85e2':'#ffd478');
+      ctx.fillStyle='#332040';ctx.font='800 .53px sans-serif';ctx.textAlign='center';
+      ctx.fillText(kind==='power-shield'?'◆':kind==='power-magnet'?'U':'Ⅱ',0,.13);
+    } else if(kind==='churros') {
       for(let i=-1;i<=1;i++) {
         line([[i*.16-.1,.25],[i*.21+.1,-.39]],i===0?'#e38135':'#bd5f30',.17);
         line([[i*.16-.13,.23],[i*.21+.072,-.40]],'#ffc06a',.035);
@@ -469,14 +506,16 @@ const foodLabels = {
   helados:'Helado', dulce:'Waffle dulce', salado:'Waffle salado'
 };
 const difficultyLevels = [
-{name:'Novato',speed:.75,plateChance:.08,extraPlate:0,spawnFactor:1.14},
-{name:'Fácil',speed:.90,plateChance:.20,extraPlate:0,spawnFactor:1.07},
-{name:'Normal',speed:1.00,plateChance:.40,extraPlate:0,spawnFactor:1.00},
-{name:'Medio',speed:1.40,plateChance:.60,extraPlate:.18,spawnFactor:.94},
-{name:'Oro',speed:1.95,plateChance:.82,extraPlate:.52,spawnFactor:.88},
-{name:'Extremo',speed:2.80,plateChance:.98,extraPlate:.90,spawnFactor:.83}
+  {name:'Novato',speed:.75,plateChance:.08,extraPlate:0,spawnFactor:1.14},
+  {name:'Fácil',speed:.90,plateChance:.20,extraPlate:0,spawnFactor:1.07},
+  {name:'Normal',speed:1.00,plateChance:.40,extraPlate:0,spawnFactor:1.00},
+  {name:'Medio',speed:1.40,plateChance:.60,extraPlate:.18,spawnFactor:.94},
+  {name:'Oro',speed:1.95,plateChance:.82,extraPlate:.52,spawnFactor:.88},
+  {name:'Extremo',speed:2.80,plateChance:.98,extraPlate:.90,spawnFactor:.83}
 ];
-const duration = 90;
+let duration = 90;
+const modeLengths={classic:90,quick:30};
+let selectedMode='classic';
 const laneSpacing = 2.25;
 const pickZ = 3.35;
 const storageKey = 'la-moneria-caza-antojos-best-v1';
@@ -488,12 +527,53 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const front={turn:0,wave:0}, back={turn:1,wave:0};
 const greetingDuration=1.8;
 let state='intro', best=0, score=0, streak=0, elapsed=0, round=0, spawnAt=0, deck=[], recordAtStart=0;
+let captured=0, missed=0, platesHit=0, ordersCompleted=0, bestFoodChain=0, feverTimer=0, feverCooldown=0, shieldCharges=0, magnetTimer=0, slowTimer=0, currentOrder=null, previousOrderFood=null, dailyAwardedThisRun=[], runAchievements=[];
 let lane=0, player=0, scrolling=0, feedbackTime=0, greetingTime=0, gesture=null, soundOn=false, audio=null;
 let resultCard=null;
 // Cada alimento conserva su propio preconteo, independientemente de los demás.
 const foodCounts = new Map(foods.map(kind => [kind, 0]));
 let selectedDifficulty=2, currentDifficulty=2, lastDifficultyCheck=0;
 const recentPerformance=[];
+
+const foodIcons={churros:'🥨',hallacas:'🫔',empanadas:'🥟',helados:'🍦',dulce:'🧇',salado:'🧇'};
+const cosmeticSkins=[{id:'clasico',label:'👨‍🍳 Clásico',stars:0},{id:'oro',label:'👑 Oro',stars:3},{id:'rosa',label:'🌸 Rosa',stars:6},{id:'cielo',label:'💠 Cielo',stars:10}];
+const achievements=[{id:'chef',name:'Primer pedido',icon:'🍽️'},{id:'streak',name:'Racha x4',icon:'🔥'},{id:'fever',name:'Fiebre dorada',icon:'✨'},{id:'gold',name:'Nivel Oro',icon:'🏅'},{id:'clean',name:'Sin platos',icon:'🛡️'},{id:'veteran',name:'50 antojos',icon:'🎯'}];
+const profileKey='la-moneria-arcade-v2';
+let profile={stars:0,achievements:[],records:[],lifetimeFood:0,skin:'clasico',daily:null};
+try {const stored=JSON.parse(localStorage.getItem(profileKey)||'null');if(stored && typeof stored==='object')profile={...profile,...stored};} catch {}
+if(!Array.isArray(profile.records))profile.records=[];
+if(!Array.isArray(profile.achievements))profile.achievements=[];
+const dayKey=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+const dailyFood=()=>foods[new Date().getDate()%foods.length];
+function ensureDaily() {
+  if(profile.daily?.day!==dayKey())profile.daily={day:dayKey(),foods:{},orders:0,bestChain:0,bestScore:0,claimed:[]};
+  return profile.daily;
+}
+function persistProfile(){try{localStorage.setItem(profileKey,JSON.stringify(profile));}catch{}}
+function questDefinitions(){return [
+  {id:'food',label:'Atrapa '+(foodIcons[dailyFood()]||'🍴')+' '+foodLabels[dailyFood()]+' x3',count:3,progress:()=>ensureDaily().foods[dailyFood()]||0},
+  {id:'orders',label:'Completa 2 pedidos relámpago',count:2,progress:()=>ensureDaily().orders},
+  {id:'chain',label:'Consigue una racha de 4',count:4,progress:()=>ensureDaily().bestChain}
+]}
+function renderProgression(){
+  ensureDaily();get('day-label').textContent=dayKey();
+  get('daily-quests').innerHTML=questDefinitions().map(q=>{const n=Math.min(q.count,q.progress());const done=profile.daily.claimed.includes(q.id);return '<div class="quest-row '+(done?'done':'')+'"><span>'+(done?'✅ ':'')+q.label+'</span><b>'+n+'/'+q.count+'</b></div>'}).join('');
+  get('stars-total').textContent=profile.stars+' ⭐';
+  get('achievement-list').innerHTML=achievements.map(a=>'<span class="achievement '+(profile.achievements.includes(a.id)?'':'locked')+'" title="'+a.name+'">'+a.icon+' '+a.name+'</span>').join('');
+  const period=get('board-period').value,boardMode=get('board-mode').value;
+  const today=new Date();today.setHours(0,0,0,0);const weekStart=new Date(today);weekStart.setDate(today.getDate()-6);
+  const records=profile.records.filter(r=>r.mode===boardMode && (period==='all'||(r.day && new Date(r.day+'T12:00:00')>=(period==='today'?today:weekStart))));
+  get('local-leaderboard').innerHTML=records.length?records.slice().sort((a,b)=>(b.normalized||b.score)-(a.normalized||a.score)).slice(0,5).map((r,i)=>'<div class="leader-row"><span>'+(i+1)+'. '+difficultyLevels[r.level||0].name+' · '+r.score+' pts</span><span>'+r.normalized+' pts liga</span></div>').join(''):'<p class="leader-empty">No hay partidas para este periodo y modo.</p>';
+  get('skin-options').innerHTML=cosmeticSkins.map(c=>{const lock=profile.stars<c.stars;return '<button type="button" class="skin-choice" data-skin="'+c.id+'" '+(lock?'disabled':'')+' aria-pressed="'+(profile.skin===c.id)+'">'+c.label+(lock?' · '+c.stars+'⭐':'')+'</button>'}).join('');
+  get('skin-options').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{profile.skin=b.dataset.skin;document.body.dataset.chefSkin=profile.skin;persistProfile();renderProgression()}));
+}
+function checkDailyAwards(){const d=ensureDaily();for(const q of questDefinitions())if(q.progress()>=q.count && !d.claimed.includes(q.id)){d.claimed.push(q.id);profile.stars++;dailyAwardedThisRun.push(q.label);}}
+function unlockAchievement(id){if(profile.achievements.includes(id))return;profile.achievements.push(id);runAchievements.push(achievements.find(a=>a.id===id)?.name||id);profile.stars++;}
+function chooseMode(mode){if(state!=='intro'||!modeLengths[mode])return;selectedMode=mode;duration=modeLengths[mode];document.querySelectorAll('.mode-choice').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));get('session-info').textContent='3 rondas · '+duration+' segundos';get('timer').textContent=duration===30?'0:30':'1:30';}
+document.querySelectorAll('.mode-choice').forEach(b=>b.addEventListener('click',()=>chooseMode(b.dataset.mode)));
+document.body.dataset.chefSkin=cosmeticSkins.some(c=>c.id===profile.skin&&c.stars<=profile.stars)?profile.skin:'clasico';
+renderProgression();
+get('board-mode').addEventListener('change',renderProgression);get('board-period').addEventListener('change',renderProgression);
 
 function updateDifficultyDisplay() {
   const profile=difficultyLevels[currentDifficulty];
@@ -506,6 +586,7 @@ function updateDifficultyDisplay() {
   const platePercent=Math.round(selected.plateChance*100);
   get('difficulty-preview').textContent=selected.name+': velocidad '+selected.speed.toFixed(2).replace(/0$/,'')+'× · platos vacíos en '+platePercent+'% de las filas. Se adapta a tus rachas.';
 }
+
 for(const button of document.querySelectorAll('.difficulty-choice')) {
   button.addEventListener('click',()=>{
     if(state!=='intro')return;
@@ -515,10 +596,12 @@ for(const button of document.querySelectorAll('.difficulty-choice')) {
   });
 }
 updateDifficultyDisplay();
+
 function notePerformance(event) {
   recentPerformance.push(event);
   if(recentPerformance.length>18)recentPerformance.shift();
 }
+
 function adjustDifficulty() {
   if(elapsed<11 || elapsed-lastDifficultyCheck<8)return;
   lastDifficultyCheck=elapsed;
@@ -605,6 +688,11 @@ function updateHud() {
   get('points').textContent=score;
   const left=Math.max(0,Math.ceil(duration-elapsed));
   get('timer').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  get('fever-label').hidden=feverTimer<=0;
+  get('fever-timer').textContent=Math.ceil(feverTimer);
+  stage.classList.toggle('fever',feverTimer>0);
+  get('power-status').textContent=(shieldCharges?'🛡️'+shieldCharges+' ':'')+(magnetTimer>0?'🧲'+Math.ceil(magnetTimer)+'s ':'')+(slowTimer>0?'⏳'+Math.ceil(slowTimer)+'s':'')||'🎁 ¡Atrapa poderes!';
+  get('streak-track').innerHTML=foods.map(kind=>'<span class="streak-tile '+(foodCounts.get(kind)>=2?'hot':'')+'" title="'+foodLabels[kind]+'">'+foodIcons[kind]+' '+(foodCounts.get(kind)||0)+'</span>').join('');
 }
 
 function announce(message,isError=false, seconds=.73, isFood=false) {
@@ -613,14 +701,14 @@ function announce(message,isError=false, seconds=.73, isFood=false) {
   // Ajuste limitado a la leyenda del alimento. El diseño del juego no cambia.
   feedback.style.animationDuration=seconds+'s';
   feedback.style.whiteSpace=isFood?'normal':'';
-  feedback.style.width=isFood?'calc(100% - 26px)':'';
-  feedback.style.maxWidth=isFood?'480px':'';
-  feedback.style.fontSize=isFood?'clamp(14px,2.7vw,25px)':'';
+  feedback.style.width='auto';
+  feedback.style.maxWidth='calc(100% - 28px)';
+  feedback.style.fontSize='clamp(14px,2.6vw,22px)';
   feedback.style.lineHeight=isFood?'1.3':'';
-  feedback.style.background=isFood?'#241339e6':'';
-  feedback.style.padding=isFood?'9px 12px':'';
+  feedback.style.background='transparent';
+  feedback.style.padding='0';
   feedback.style.borderRadius=isFood?'10px':'';
-  feedback.style.textAlign=isFood?'center':'';
+  feedback.style.textAlign='left';
   feedback.classList.remove('show');
   void feedback.offsetWidth;
   feedback.classList.add('show');
@@ -652,10 +740,54 @@ function nextFood() {
   return deck.pop();
 }
 
+function startOrder(){
+  const pick=foods.filter(k=>k!==previousOrderFood);
+  const a=choose(pick), b=choose(foods.filter(k=>k!==a));
+  previousOrderFood=a;
+  currentOrder={a,b,needed:{[a]:2,[b]:1},done:{[a]:0,[b]:0},left:selectedMode==='quick'?22:34};
+  renderOrder();
+}
+function renderOrder(){
+  if(!currentOrder){get('order-status').textContent='🍽️ Sin pedidos';return;}
+  const o=currentOrder;
+  get('order-status').textContent='🍽️ '+foodIcons[o.a]+' '+o.done[o.a]+'/2 · '+foodIcons[o.b]+' '+o.done[o.b]+'/1 · '+Math.ceil(o.left)+'s';
+}
+function startFever(){
+  if(feverTimer>0||feverCooldown>0)return;
+  feverTimer=8;feverCooldown=23;unlockAchievement('fever');playTone('combo');
+  announce('✨ ¡FIEBRE DORADA! x2',false,1.35,true);
+}
+function updateOrderOnFood(kind){
+  if(!currentOrder||!Object.hasOwn(currentOrder.needed,kind))return;
+  currentOrder.done[kind]=Math.min(currentOrder.needed[kind],currentOrder.done[kind]+1);
+  if(Object.keys(currentOrder.needed).every(k=>currentOrder.done[k]>=currentOrder.needed[k])){
+    ordersCompleted++;ensureDaily().orders++;score+=50;
+    unlockAchievement('chef');
+    checkDailyAwards();persistProfile();
+    announce('🍽️ ¡Pedido completo! +50',false,1.1,true);
+    if(ordersCompleted%2===1)startFever();
+    startOrder();
+  }else renderOrder();
+}
+function activatePower(kind){
+  if(kind==='power-shield'){shieldCharges=Math.min(2,shieldCharges+1);announce('🛡️ ¡Escudo obtenido!',false,.9,true)}
+  if(kind==='power-magnet'){magnetTimer=8;announce('🧲 ¡Imán 8s!',false,.9,true)}
+  if(kind==='power-slow'){slowTimer=7;announce('⏳ ¡Tiempo lento 7s!',false,.9,true)}
+  world.burst(player,pickZ);playTone('combo');
+}
+function countdownExtras(dt){
+  feverTimer=Math.max(0,feverTimer-dt);feverCooldown=Math.max(0,feverCooldown-dt);
+  magnetTimer=Math.max(0,magnetTimer-dt);slowTimer=Math.max(0,slowTimer-dt);
+  if(currentOrder){currentOrder.left-=dt;if(currentOrder.left<=0){startOrder();}}
+  renderOrder();
+}
 function serve(z) {
   const lanes=[-1,0,1];
   const track=choose(lanes);
-  add(nextFood(),track,z);
+  // Alimentos aleatorios con leve preferencia por los pendientes del pedido.
+  const pending=currentOrder?Object.keys(currentOrder.needed).filter(k=>currentOrder.done[k]<currentOrder.needed[k]):[];
+  const food=pending.length&&Math.random()<.43?choose(pending):nextFood();
+  add(food,track,z);
   const options=lanes.filter(n=>n!==track);
   const settings=difficultyLevels[currentDifficulty];
   if(Math.random()<settings.plateChance) {
@@ -663,19 +795,29 @@ function serve(z) {
     add('plate',first,z);
     if(Math.random()<settings.extraPlate) add('plate',options.find(x=>x!==first),z);
   }
+  // Los poderes solo ocupan un carril libre para no ocultar alimentos.
+  const occupied=objects.filter(o=>o.node.position.z===z).map(o=>o.track);
+  const available=lanes.filter(n=>!occupied.includes(n));
+  if(available.length&&Math.random()<.12) add(choose(['power-shield','power-magnet','power-slow']),choose(available),z);
 }
 
 function startGame() {
   clear();
   elapsed=score=streak=round=lane=player=scrolling=feedbackTime=greetingTime=0;
-  recordAtStart=best;
+  duration=modeLengths[selectedMode];
+  const records=profile.records.filter(r=>r.mode===selectedMode&&r.level===selectedDifficulty);
+  recordAtStart=records.length?Math.max(...records.map(r=>r.score)):0;
+  captured=missed=platesHit=ordersCompleted=bestFoodChain=feverTimer=feverCooldown=shieldCharges=magnetTimer=slowTimer=0;
+  currentOrder=null;dailyAwardedThisRun=[];runAchievements=[];
   deck=[];
   for(const kind of foods)foodCounts.set(kind,0);
   currentDifficulty=selectedDifficulty;
   recentPerformance.length=0;
   lastDifficultyCheck=0;
   updateDifficultyDisplay();
+  startOrder();
   spawnAt=2.1;
+  // Tiempo mínimo de reacción razonable incluso en Extremo.
   const lead=Math.max(0,difficultyLevels[currentDifficulty].speed-1)*6.2;
   serve(-5.2-lead);
   serve(-19.5-lead);
@@ -717,29 +859,31 @@ function continueGame() {
 }
 
 function finishGame() {
-  if(score>best) {
-    best=score;
-    try {localStorage.setItem(storageKey,String(best));} catch {}
-  }
+  if(score>best){best=score;try{localStorage.setItem(storageKey,String(best))}catch{}}
   get('best').textContent=best;
+  const d=ensureDaily();d.bestScore=Math.max(d.bestScore,score);checkDailyAwards();
+  if(platesHit===0&&captured>=6)unlockAchievement('clean');
+  if(currentDifficulty>=4)unlockAchievement('gold');
+  const weighted=Math.round(score*[1,1.05,1.12,1.25,1.4,1.6][selectedDifficulty]);
+  profile.records.push({score,normalized:weighted,mode:selectedMode,level:selectedDifficulty,day:dayKey(),orders:ordersCompleted});
+  profile.records=profile.records.slice(-80);
+  persistProfile();renderProgression();
+  const newPersonal=score>recordAtStart;
   get('final-score').firstChild.nodeValue=score+' ';
-  get('result-tag').lastChild.nodeValue=score>recordAtStart?' NUEVO RÉCORD':' PARTIDA TERMINADA';
-  clear();
-  showPreview();
-  share.disabled=true;
-  setState('result');
+  get('result-tag').lastChild.nodeValue=newPersonal?' NUEVO RÉCORD':' PARTIDA TERMINADA';
+  const medal=score>=500?'🥇 ORO':score>=280?'🥈 PLATA':score>=140?'🥉 BRONCE':'🎮 NOVATO';
+  const stats=[['Medalla',medal],['Pedidos',ordersCompleted],['Mejor racha',bestFoodChain],['Alimentos',captured],['Platos tocados',platesHit],['Nivel final',difficultyLevels[currentDifficulty].name]];
+  get('result-stats').innerHTML=stats.map(([name,value])=>'<div class="result-stat">'+name+'<b>'+value+'</b></div>').join('');
+  let challenge=newPersonal?'🏆 ¡Nuevo récord para este modo y dificultad!':'🎯 Te faltaron '+Math.max(0,recordAtStart-score+1)+' puntos para tu récord.';
+  if(dailyAwardedThisRun.length)challenge+=' ⭐ '+dailyAwardedThisRun.length+' reto(s) diario(s) completados.';
+  if(runAchievements.length)challenge+=' 🏅 '+runAchievements.join(', ')+'.';
+  get('result-challenge').textContent=challenge;
+  clear();showPreview();share.disabled=true;setState('result');
   world.render(time,0,0,false,0,back);
-  again.focus({preventScroll:true});
-  playTone('finish');
-  const capture=createResultCard(get('world'),score);
-  resultCard=capture;
-  capture.then(file=>{
-    if(resultCard!==capture)return;
-    resultCard=file;
-    share.disabled=false;
-  },()=>{
-    if(resultCard!==capture)return;
-    showShareStatus('Toma una captura de esta pantalla para compartir tu resultado.');
+  again.focus({preventScroll:true});playTone('finish');
+  const capture=createResultCard(get('world'),score);resultCard=capture;
+  capture.then(file=>{if(resultCard!==capture)return;resultCard=file;share.disabled=false;},()=>{
+    if(resultCard!==capture)return;showShareStatus('Toma una captura de esta pantalla para compartir tu resultado.');
   });
 }
 
@@ -762,9 +906,11 @@ function breakFoodStreak(kind) {
 }
 
 function scoreItem(object) {
+  if(object.kind.startsWith('power-')){activatePower(object.kind);return;}
   if(object.kind==='plate') {
+    if(shieldCharges>0){shieldCharges--;announce('🛡️ ¡Escudo salvó 10 puntos!',false,.95,true);world.burst(player,pickZ);return;}
     // Plato vacío: penalización antigua; no cancela las rachas de alimentos.
-    streak=0;
+    streak=0;platesHit++;
     score=Math.max(0,score-10);
     notePerformance('plate');
     announce('Plato vacío · −10',true);
@@ -778,18 +924,26 @@ function scoreItem(object) {
   // Segunda: +10 +1. Tercera: +10 +2. Otros alimentos no lo afectan.
   const bonus=foodCounts.get(kind)||0;
   foodCounts.set(kind,bonus+1);
+  captured++;profile.lifetimeFood=(profile.lifetimeFood||0)+1;
+  bestFoodChain=Math.max(bestFoodChain,bonus+1);
+  if(bonus+1>=4)unlockAchievement('streak');
+  if(profile.lifetimeFood>=50)unlockAchievement('veteran');
+  const d=ensureDaily();d.foods[kind]=(d.foods[kind]||0)+1;d.bestChain=Math.max(d.bestChain,bestFoodChain);
+  checkDailyAwards();
   notePerformance('food');
+  persistProfile();
 
   streak++;
   const combo=streak%3===0;
   // Combo del juego original: el tercer acierto paga +25 en vez de +10.
   const base=combo?25:10;
-  const earned=base+bonus;
+  const earned=(base+bonus)*(feverTimer>0?2:1);
   score+=earned;
-  const details=['¡'+foodLabels[kind]+'!','+'+earned+' puntos'];
-  if(bonus)details.push('🔥 Racha +'+bonus);
-  if(combo)details.push('Combo +15');
-  announce(details.join(' · '),false,1.55,true);
+  const details=['¡'+foodLabels[kind]+'!','+'+earned];
+  if(bonus)details.push('🔥'+bonus);
+  if(combo)details.push('Combo');
+  announce(details.join(' · '),false,.9,true);
+  updateOrderOnFood(kind);
   world.burst(player,pickZ);
   playTone(combo?'combo':'point');
 }
@@ -801,7 +955,8 @@ function updateGame(dt) {
     finishGame();
     return;
   }
-  const nowRound=Math.floor(elapsed/30);
+  countdownExtras(dt);
+  const nowRound=Math.min(2,Math.floor(elapsed/(duration/3)));
   if(nowRound!==round) {
     round=nowRound;
     updateRound();
@@ -809,7 +964,7 @@ function updateGame(dt) {
     playTone('round');
   }
   const progress=elapsed/duration;
-  const deltaZ=(8.5+7.5*progress)*difficultyLevels[currentDifficulty].speed*dt;
+  const deltaZ=(8.5+7.5*progress)*difficultyLevels[currentDifficulty].speed*(slowTimer>0?.62:1)*dt;
   scrolling+=deltaZ;
   if(elapsed>=spawnAt) {
     serve(-34);
@@ -819,14 +974,14 @@ function updateGame(dt) {
     const object=objects[i];
     const previousZ=object.node.position.z;
     const z=object.node.position.z+=deltaZ;
-    const near=Math.abs(player-object.track*laneSpacing)<(object.kind==='plate'?.57:.91);
+    const near=Math.abs(player-object.track*laneSpacing)<(object.kind==='plate'?.57:(magnetTimer>0 && foods.includes(object.kind)?2.65:.91));
     if(!object.checked && z>=pickZ-.46 && previousZ<=pickZ+.35 && near) {
       scoreItem(object);
       remove(i);
     } else if(z>pickZ+.35 && !object.checked) {
       object.checked=true;
-      if(object.kind!=='plate') {
-        streak=0;
+      if(foods.includes(object.kind)) {
+        streak=0;missed++;
         breakFoodStreak(object.kind);
       }
     } else if(z>8.5) {
@@ -845,7 +1000,7 @@ get('left').addEventListener('click',()=>move(-1));
 get('right').addEventListener('click',()=>move(1));
 start.addEventListener('click',startGame);
 again.addEventListener('click',startGame);
-get('change-difficulty').addEventListener('click',()=>{setState('intro');start.focus({preventScroll:true});});
+get('change-difficulty').addEventListener('click',()=>{setState('intro');renderProgression();start.focus({preventScroll:true});});
 resume.addEventListener('click',continueGame);
 pause.addEventListener('click',()=>state==='paused'?continueGame():stopGame());
 get('menu').addEventListener('click',()=>{
