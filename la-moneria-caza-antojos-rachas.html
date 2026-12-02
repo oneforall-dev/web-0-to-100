@@ -604,6 +604,7 @@ const front={turn:0,wave:0}, back={turn:1,wave:0};
 const greetingDuration=.82;
 let state='intro', best=0, score=0, streak=0, elapsed=0, round=0, spawnAt=0, deck=[], recordAtStart=0;
 let travelSpeed=11.8, worldDistance=0, nextRowAt=8.3;
+let safeCorridor=0,previousFoodLane=0,rowsAfterLaneChange=0;
 let captured=0, missed=0, platesHit=0, ordersCompleted=0, bestFoodChain=0, feverTimer=0, feverCooldown=0, shieldCharges=0, magnetTimer=0, slowTimer=0, currentOrder=null, previousOrderFood=null, dailyAwardedThisRun=[], runAchievements=[];
 let lane=0, player=0, scrolling=0, feedbackTime=0, greetingTime=0, gesture=null, soundOn=true, audio=null;
 let musicBus=null,musicStepIndex=0,musicNextAt=0,musicLastClock=0,musicBpm=116,biteNoiseBuffer=null;
@@ -905,14 +906,8 @@ function clear() {
 }
 
 function nextFood() {
-  if(!deck.length) {
-    deck=[...foods];
-    for(let i=deck.length-1;i>0;i--) {
-      const j=Math.floor(Math.random()*(i+1));
-      [deck[i],deck[j]]=[deck[j],deck[i]];
-    }
-  }
-  return deck.pop();
+  // Sorteo independiente por aparición; no hay un ciclo de seis comidas.
+  return choose(foods);
 }
 
 function startOrder(){
@@ -982,21 +977,46 @@ function countdownExtras(dt){
   if(currentOrder){if(!orderProtected)currentOrder.left-=dt;if(currentOrder.left<=0)startOrder();}
   renderOrder();
 }
+function nextRowGap(){
+  // Separación variable y suficiente reacción incluso con velocidad extrema.
+  const speed=difficultyLevels[currentDifficulty].speed;
+  return 8.5+Math.max(0,speed-1)*2.05+(Math.random()-.5)*2.0;
+}
 function serve(z,starter=false) {
   const lanes=[-1,0,1];
-  const track=starter?0:choose(lanes);
-  // Alimentos aleatorios con preferencia por pedidos; primera comida accesible en el centro.
-  const pending=currentOrder?Object.keys(currentOrder.needed).filter(k=>currentOrder.done[k]<currentOrder.needed[k]):[];
-  const food=starter&&pending.length?choose(pending):pending.length&&Math.random()<.43?choose(pending):nextFood();
-  add(food,track,z);
-  const options=lanes.filter(n=>n!==track);
   const settings=difficultyLevels[currentDifficulty];
-  if(!starter&&Math.random()<settings.plateChance) {
-    const first=choose(options);
-    add('plate',first,z);
-    if(Math.random()<settings.extraPlate) add('plate',options.find(x=>x!==first),z);
+  const oldCorridor=safeCorridor;
+  let newCorridor=oldCorridor;
+  if(!starter){
+    rowsAfterLaneChange++;
+    const minHold=settings.speed>=1.9?3:settings.speed>=1.35?2:1;
+    // El pasillo libre cambia aleatoriamente, pero solo a un carril vecino.
+    if(rowsAfterLaneChange>=minHold&&Math.random()<.34){
+      const neighbors=lanes.filter(l=>Math.abs(l-oldCorridor)===1);
+      if(neighbors.length){newCorridor=choose(neighbors);rowsAfterLaneChange=0;}
+    }
   }
-  // Ningún escudo, imán ni reloj aparece como alternativa a una comida en la pista.
+  // Ambos carriles están libres al transicionar: nunca hay pared de platos.
+  const freePaths=new Set([oldCorridor,newCorridor]);
+  // A velocidad alta, el carril de la comida anterior sigue despejado.
+  if(settings.speed>=1.9)freePaths.add(previousFoodLane);
+  const foodCandidates=settings.speed>=1.35
+    ?lanes.filter(l=>Math.abs(l-previousFoodLane)<=1):lanes;
+  const track=starter?0:(foodCandidates.includes(newCorridor)&&Math.random()<.58
+    ?newCorridor:choose(foodCandidates));
+  const pending=currentOrder?Object.keys(currentOrder.needed).filter(k=>currentOrder.done[k]<currentOrder.needed[k]):[];
+  const food=starter&&pending.length?choose(pending):pending.length&&Math.random()<.38?choose(pending):nextFood();
+  add(food,track,z);
+  // Solo sorteamos obstáculos en carriles NO protegidos ni ocupados.
+  const candidates=lanes.filter(l=>l!==track&&!freePaths.has(l));
+  if(!starter&&candidates.length&&Math.random()<settings.plateChance){
+    const first=choose(candidates);
+    add('plate',first,z);
+    if(candidates.length===2&&Math.random()<settings.extraPlate)
+      add('plate',candidates.find(l=>l!==first),z);
+  }
+  safeCorridor=newCorridor;
+  previousFoodLane=track;
 }
 
 function startGame() {
@@ -1015,6 +1035,7 @@ function startGame() {
   updateDifficultyDisplay();
   startOrder();renderDailyMissions();
   worldDistance=0;nextRowAt=8.3;
+  safeCorridor=previousFoodLane=0;rowsAfterLaneChange=0;
   travelSpeed=11.8*difficultyLevels[currentDifficulty].speed;
   musicStepIndex=0;musicNextAt=0;musicLastClock=0;musicBpm=arcadeTempo[currentDifficulty];
   // Acción desde el primer segundo: cuatro filas cercanas sin esperas prolongadas.
@@ -1174,7 +1195,7 @@ function updateGame(dt) {
   travelSpeed+=(targetSpeed-travelSpeed)*(1-Math.exp(-dt*1.8));
   const deltaZ=travelSpeed*dt;
   scrolling+=deltaZ;worldDistance+=deltaZ;
-  while(worldDistance>=nextRowAt){serve(-29.1);nextRowAt+=8.3;}
+  while(worldDistance>=nextRowAt){serve(-29.1);nextRowAt+=nextRowGap();}
   for(let i=objects.length-1;i>=0;i--) {
     const object=objects[i];
     const previousZ=object.node.position.z;
