@@ -607,6 +607,7 @@ let travelSpeed=11.8, worldDistance=0, nextRowAt=8.3;
 let captured=0, missed=0, platesHit=0, ordersCompleted=0, bestFoodChain=0, feverTimer=0, feverCooldown=0, shieldCharges=0, magnetTimer=0, slowTimer=0, currentOrder=null, previousOrderFood=null, dailyAwardedThisRun=[], runAchievements=[];
 let lane=0, player=0, scrolling=0, feedbackTime=0, greetingTime=0, gesture=null, soundOn=true, audio=null;
 let musicBus=null,musicStepIndex=0,musicNextAt=0,musicLastClock=0,musicBpm=116,biteNoiseBuffer=null;
+let biteSample=null,biteLoading=false;
 let resultCard=null;
 // Cada alimento conserva su propio preconteo, independientemente de los demás.
 const foodCounts = new Map(foods.map(kind => [kind, 0]));
@@ -731,6 +732,16 @@ function ensureAudio(){
     if(!audio)audio=new AudioType();
     if(!musicBus){musicBus=audio.createGain();musicBus.gain.value=.53;musicBus.connect(audio.destination);}
     if(audio.state==='suspended')audio.resume().catch(()=>{});
+    // Precarga el mordisco original al pulsar JUGAR, compatible con móviles.
+    if(!biteSample&&!biteLoading){
+      biteLoading=true;
+      fetch('./assets/mordisco-moneria.mp3',{cache:'force-cache'})
+        .then(response=>{if(!response.ok)throw new Error('Archivo de mordisco no disponible');return response.arrayBuffer();})
+        .then(buffer=>audio.decodeAudioData(buffer))
+        .then(decoded=>{biteSample=decoded;})
+        .catch(error=>console.warn('Mordisco: respaldo sintetizado',error))
+        .finally(()=>{biteLoading=false;});
+    }
   }catch(error){console.warn('Audio no disponible',error);soundOn=false;updateSoundButton();}
 }
 function updateSoundButton(){
@@ -770,9 +781,17 @@ function playTone(type){
   if(!soundOn||!audio||audio.state!=='running')return;
   const at=audio.currentTime+.005;
   if(type==='bite'){
-    // Mordisco de dos crujidos cortos: ataque de ruido + nota grave descendente.
-    crunchyNoise(at,.052,.18);crunchyNoise(at+.071,.043,.105);
-    chipNote(53,at+.008,.062,.035,'sawtooth',audio.destination);
+    if(biteSample){
+      const source=audio.createBufferSource(),gain=audio.createGain();
+      source.buffer=biteSample;
+      source.playbackRate.value=.96+Math.random()*.08;
+      gain.gain.value=.46;
+      source.connect(gain).connect(audio.destination);
+      source.start(at);
+    }else{
+      crunchyNoise(at,.052,.18);crunchyNoise(at+.071,.043,.105);
+      chipNote(53,at+.008,.062,.035,'sawtooth',audio.destination);
+    }
     return;
   }
   const notes={point:[72,79],combo:[76,81,88],miss:[44,40],round:[67,72,79],finish:[64,69,72,76]}[type]||[72];
