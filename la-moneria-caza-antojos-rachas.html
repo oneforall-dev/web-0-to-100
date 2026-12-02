@@ -594,8 +594,10 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const front={turn:0,wave:0}, back={turn:1,wave:0};
 const greetingDuration=.82;
 let state='intro', best=0, score=0, streak=0, elapsed=0, round=0, spawnAt=0, deck=[], recordAtStart=0;
+let travelSpeed=11.8, worldDistance=0, nextRowAt=8.3;
 let captured=0, missed=0, platesHit=0, ordersCompleted=0, bestFoodChain=0, feverTimer=0, feverCooldown=0, shieldCharges=0, magnetTimer=0, slowTimer=0, currentOrder=null, previousOrderFood=null, dailyAwardedThisRun=[], runAchievements=[];
-let lane=0, player=0, scrolling=0, feedbackTime=0, greetingTime=0, gesture=null, soundOn=false, audio=null;
+let lane=0, player=0, scrolling=0, feedbackTime=0, greetingTime=0, gesture=null, soundOn=true, audio=null;
+let musicBus=null,musicStepIndex=0,musicNextAt=0,musicLastClock=0,musicBpm=116,biteNoiseBuffer=null;
 let resultCard=null;
 // Cada alimento conserva su propio preconteo, independientemente de los demás.
 const foodCounts = new Map(foods.map(kind => [kind, 0]));
@@ -636,7 +638,7 @@ function renderProgression(){
 }
 function checkDailyAwards(){const d=ensureDaily();for(const q of questDefinitions())if(q.progress()>=q.count && !d.claimed.includes(q.id)){d.claimed.push(q.id);profile.stars++;dailyAwardedThisRun.push(q.label);}}
 function unlockAchievement(id){if(profile.achievements.includes(id))return;profile.achievements.push(id);runAchievements.push(achievements.find(a=>a.id===id)?.name||id);profile.stars++;}
-function chooseMode(mode){if(state!=='intro'||!modeLengths[mode])return;selectedMode=mode;duration=modeLengths[mode];document.querySelectorAll('.mode-choice').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));get('session-info').textContent='3 rondas · '+duration+' segundos';get('timer').textContent=duration===30?'0:30':'1:30';}
+function chooseMode(mode){if(state!=='intro'||!modeLengths[mode])return;selectedMode=mode;duration=modeLengths[mode];document.querySelectorAll('.mode-choice').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));get('session-info').textContent='3 rondas · '+duration+' segundos';get('timer').textContent=duration===30?'0:30':'1:30';get('pref-summary').textContent=difficultyLevels[selectedDifficulty].name+' · '+duration+' s';}
 document.querySelectorAll('.mode-choice').forEach(b=>b.addEventListener('click',()=>chooseMode(b.dataset.mode)));
 document.body.dataset.chefSkin=cosmeticSkins.some(c=>c.id===profile.skin&&c.stars<=profile.stars)?profile.skin:'clasico';
 renderProgression();
@@ -652,6 +654,7 @@ function updateDifficultyDisplay() {
   const selected=difficultyLevels[selectedDifficulty];
   const platePercent=Math.round(selected.plateChance*100);
   get('difficulty-preview').textContent=selected.name+': velocidad '+selected.speed.toFixed(2).replace(/0$/,'')+'× · platos vacíos en '+platePercent+'% de las filas. Se adapta a tus rachas.';
+  get('pref-summary').textContent=selected.name+' · '+modeLengths[selectedMode]+' s';
 }
 
 for(const button of document.querySelectorAll('.difficulty-choice')) {
@@ -670,9 +673,9 @@ function notePerformance(event) {
 }
 
 function adjustDifficulty() {
-  if(elapsed<8 || elapsed-lastDifficultyCheck<6)return;
+  if(elapsed<12 || elapsed-lastDifficultyCheck<11)return;
   lastDifficultyCheck=elapsed;
-  if(recentPerformance.length<4)return;
+  if(recentPerformance.length<6)return;
   const window=recentPerformance.splice(0);
   const hits=window.filter(x=>x==='food').length;
   const misses=window.filter(x=>x==='miss').length;
@@ -698,36 +701,96 @@ try {
 } catch {}
 get('best').textContent = best;
 
-function playTone(type) {
-  if(!soundOn || !audio || audio.state !== 'running') return;
-  const now = audio.currentTime;
-  const notes = {point:[470,660],combo:[540,720,920],miss:[145],round:[440,550,660],finish:[390,520,660,780]}[type];
-  notes.forEach((frequency,index) => {
-    const note=audio.createOscillator(), gain=audio.createGain(), tick=now+index*.055;
-    note.type=type==='miss'?'triangle':'sine';
-    note.frequency.value=frequency;
-    gain.gain.setValueAtTime(.001,tick);
-    gain.gain.exponentialRampToValueAtTime(.085,tick+.017);
-    gain.gain.exponentialRampToValueAtTime(.001,tick+.135);
-    note.connect(gain).connect(audio.destination);
-    note.start(tick);
-    note.stop(tick+.15);
-  });
+// Audio completamente original: sintetizador de 8 bits y crujido de mordisco.
+function ensureAudio(){
+  if(!soundOn)return;
+  try{
+    const AudioType=window.AudioContext||window.webkitAudioContext;
+    if(!AudioType){soundOn=false;updateSoundButton();return;}
+    if(!audio)audio=new AudioType();
+    if(!musicBus){musicBus=audio.createGain();musicBus.gain.value=.53;musicBus.connect(audio.destination);}
+    if(audio.state==='suspended')audio.resume().catch(()=>{});
+  }catch(error){console.warn('Audio no disponible',error);soundOn=false;updateSoundButton();}
 }
-
-sound.addEventListener('click', async () => {
-  soundOn=!soundOn;
-  if(soundOn) {
-    try {
-      audio??=new (window.AudioContext || window.webkitAudioContext)();
-      await audio.resume();
-      playTone('point');
-    } catch {soundOn=false;}
-  }
+function updateSoundButton(){
   sound.setAttribute('aria-pressed',String(soundOn));
-  sound.setAttribute('aria-label',soundOn?'Silenciar':'Activar sonido');
-  sound.title=soundOn?'Silenciar':'Activar sonido';
+  sound.setAttribute('aria-label',soundOn?'Silenciar música y efectos':'Activar música y efectos');
+  sound.title=soundOn?'Silenciar música y efectos':'Activar música y efectos';
+  sound.firstElementChild.textContent=soundOn?'♫':'♪';
+}
+function midiHz(note){return 440*Math.pow(2,(note-69)/12);}
+function chipNote(note,at,seconds,volume=.05,wave='square',bus=musicBus){
+  if(!audio||audio.state!=='running'||!soundOn)return;
+  const osc=audio.createOscillator(),amp=audio.createGain();
+  osc.type=wave;osc.frequency.setValueAtTime(midiHz(note),at);
+  amp.gain.setValueAtTime(.0001,at);
+  amp.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),at+.006);
+  amp.gain.exponentialRampToValueAtTime(.0001,at+seconds);
+  osc.connect(amp).connect(bus||audio.destination);
+  osc.start(at);osc.stop(at+seconds+.018);
+}
+function getNoiseBuffer(){
+  if(biteNoiseBuffer||!audio)return biteNoiseBuffer;
+  const len=Math.floor(audio.sampleRate*.16),buffer=audio.createBuffer(1,len,audio.sampleRate);
+  const data=buffer.getChannelData(0);
+  for(let i=0;i<len;i++)data[i]=(Math.random()*2-1);
+  biteNoiseBuffer=buffer;return buffer;
+}
+function crunchyNoise(at,seconds,volume){
+  if(!audio||audio.state!=='running'||!soundOn)return;
+  const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),amp=audio.createGain();
+  source.buffer=getNoiseBuffer();filter.type='bandpass';filter.frequency.value=950;filter.Q.value=.9;
+  amp.gain.setValueAtTime(.0001,at);amp.gain.exponentialRampToValueAtTime(volume,at+.004);
+  amp.gain.exponentialRampToValueAtTime(.0001,at+seconds);
+  source.connect(filter).connect(amp).connect(audio.destination);
+  source.start(at);source.stop(at+seconds+.002);
+}
+function playTone(type){
+  if(!soundOn||!audio||audio.state!=='running')return;
+  const at=audio.currentTime+.005;
+  if(type==='bite'){
+    // Mordisco de dos crujidos cortos: ataque de ruido + nota grave descendente.
+    crunchyNoise(at,.052,.18);crunchyNoise(at+.071,.043,.105);
+    chipNote(53,at+.008,.062,.035,'sawtooth',audio.destination);
+    return;
+  }
+  const notes={point:[72,79],combo:[76,81,88],miss:[44,40],round:[67,72,79],finish:[64,69,72,76]}[type]||[72];
+  notes.forEach((note,i)=>chipNote(note,at+i*.058,type==='miss'?.11:.13,type==='miss'?.043:.060,'square',audio.destination));
+}
+// Motivo musical original generado con osciladores; nunca se reproduce música comercial.
+const arcadeMelody=[76,79,83,79,81,79,76,74,72,76,79,83,81,79,76,72,
+  74,77,81,77,79,77,74,72,69,74,77,81,79,77,74,69];
+const arcadeBass=[48,48,43,43,45,45,41,43];
+const arcadeTempo=[88,101,116,132,150,172];
+function scheduleMusic(){
+  if(!soundOn||!audio||audio.state!=='running'||state!=='playing')return;
+  const now=audio.currentTime;
+  const dt=Math.min(.12,Math.max(0,now-(musicLastClock||now)));
+  musicLastClock=now;
+  const target=arcadeTempo[currentDifficulty];
+  musicBpm+=(target-musicBpm)*(1-Math.exp(-dt*1.9));
+  if(musicNextAt<now-.06)musicNextAt=now+.025;
+  // Programar solo los siguientes 120 ms, para que pausa y niveles reaccionen rápido.
+  let scheduled=0;
+  while(musicNextAt<now+.12 && scheduled++<3){
+    const step=musicStepIndex++;
+    const duration=60/musicBpm/2;
+    const measure=Math.floor(step/8);
+    chipNote(arcadeMelody[step%arcadeMelody.length],musicNextAt,Math.min(.115,duration*.7),.058);
+    if(step%2===0)chipNote(arcadeBass[measure%arcadeBass.length],musicNextAt,.13,.040,'triangle');
+    if(round>=1&&step%2===1)chipNote(88,musicNextAt,.026,.012,'square');
+    if(round>=2&&step%4===2)chipNote(55,musicNextAt,.06,.024,'triangle');
+    if(feverTimer>0&&step%2===0)chipNote(92,musicNextAt,.065,.035,'square');
+    musicNextAt+=duration;
+  }
+}
+sound.addEventListener('click',()=>{
+  soundOn=!soundOn;
+  if(soundOn)ensureAudio();
+  else musicNextAt=0;
+  updateSoundButton();
 });
+updateSoundButton();
 
 function setState(value) {
   state=value;
@@ -752,14 +815,19 @@ function updateRound() {
 }
 
 function updateHud() {
-  get('points').textContent=score;
+  const points=get('points');if(points.textContent!==String(score))points.textContent=score;
   const left=Math.max(0,Math.ceil(duration-elapsed));
-  get('timer').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  const clock=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  const timer=get('timer');if(timer.textContent!==clock)timer.textContent=clock;
   get('fever-label').hidden=feverTimer<=0;
   get('fever-timer').textContent=Math.ceil(feverTimer);
   stage.classList.toggle('fever',feverTimer>0);
-  get('power-status').textContent=(shieldCharges?'🛡️'+shieldCharges+' ':'')+(magnetTimer>0?'🧲'+Math.ceil(magnetTimer)+'s ':'')+(slowTimer>0?'⏳'+Math.ceil(slowTimer)+'s':'')||'🎁 '+(captured%5)+'/5 para poder';
-  get('streak-track').innerHTML=foods.map(kind=>'<span class="streak-tile '+(foodCounts.get(kind)>=2?'hot':'')+'" title="'+foodLabels[kind]+'">'+foodIcons[kind]+' '+(foodCounts.get(kind)||0)+'</span>').join('');
+  const status=(shieldCharges?'🛡️'+shieldCharges+' ':'')+(magnetTimer>0?'🧲'+Math.ceil(magnetTimer)+'s ':'')+(slowTimer>0?'⏳ pedido '+Math.ceil(slowTimer)+'s':'')||'🎁 '+(captured%5)+'/5 para poder';
+  const power=get('power-status');if(power.textContent!==status)power.textContent=status;
+  const html=foods.map(kind=>'<span class="streak-tile '+(foodCounts.get(kind)>=2?'hot':'')+'" title="'+foodLabels[kind]+'">'+foodIcons[kind]+' '+(foodCounts.get(kind)||0)+'</span>').join('');
+  const tiles=get('streak-track');
+  // Evita reconstruir 6 elementos DOM en cada fotograma: solo actualiza si cambió la racha.
+  if(tiles.dataset.rendered!==html){tiles.innerHTML=html;tiles.dataset.rendered=html;}
 }
 
 function announce(message,isError=false, seconds=.73, isFood=false) {
@@ -815,9 +883,23 @@ function startOrder(){
   renderOrder();
 }
 function renderOrder(){
-  if(!currentOrder){get('order-status').textContent='🍽️ Sin pedidos';return;}
+  if(!currentOrder)return;
   const o=currentOrder;
-  get('order-status').textContent='🍽️ '+foodIcons[o.a]+' '+o.done[o.a]+'/2 · '+foodIcons[o.b]+' '+o.done[o.b]+'/1 · '+Math.ceil(o.left)+'s';
+  const remaining=Math.max(0,Math.ceil(o.left));
+  const a=foodIcons[o.a]+' '+o.done[o.a]+'/'+o.needed[o.a];
+  const b=foodIcons[o.b]+' '+o.done[o.b]+'/'+o.needed[o.b];
+  const compact='🍽️ '+a+' · '+b+' · '+remaining+'s';
+  const dock=get('order-status');
+  if(dock.textContent!==compact)dock.textContent=compact;
+  const first=get('mission-a'),second=get('mission-b');
+  if(first.textContent!==a)first.textContent=a;
+  if(second.textContent!==b)second.textContent=b;
+  first.classList.toggle('completed',o.done[o.a]>=o.needed[o.a]);
+  second.classList.toggle('completed',o.done[o.b]>=o.needed[o.b]);
+  const time=get('mission-time');if(time.textContent!==String(remaining))time.textContent=remaining;
+  const percentage=100*(o.done[o.a]+o.done[o.b])/(o.needed[o.a]+o.needed[o.b]);
+  const meter=get('mission-meter-fill'),width=percentage+'%';
+  if(meter.style.width!==width)meter.style.width=width;
 }
 function startFever(){
   if(feverTimer>0||feverCooldown>0)return;
@@ -839,14 +921,14 @@ function updateOrderOnFood(kind){
 function activatePower(kind,quiet=false){
   if(kind==='power-shield'){shieldCharges=Math.min(2,shieldCharges+1);if(!quiet)announce('🛡️ ¡Escudo obtenido!',false,.9,true)}
   if(kind==='power-magnet'){magnetTimer=8;if(!quiet)announce('🧲 ¡Imán 8s!',false,.9,true)}
-  if(kind==='power-slow'){slowTimer=7;if(!quiet)announce('⏳ ¡Tiempo lento 7s!',false,.9,true)}
+  if(kind==='power-slow'){slowTimer=7;if(!quiet)announce('⏳ ¡Pedido pausado 7s!',false,.9,true)}
   world.burst(player,pickZ);playTone('combo');
 }
 // Los poderes se conceden por recoger comida: nunca compiten con un alimento ni rompen rachas.
 function grantProgressPower(){
   if(!captured||captured%5!==0)return '';
   const kinds=['power-shield','power-magnet','power-slow'];
-  const labels={'power-shield':'🛡️ Escudo','power-magnet':'🧲 Imán','power-slow':'⏳ Tiempo lento'};
+  const labels={'power-shield':'🛡️ Escudo','power-magnet':'🧲 Imán','power-slow':'⏳ Pedido en pausa'};
   let kind=kinds[(captured/5-1)%kinds.length];
   if(kind==='power-shield'&&shieldCharges>=2)kind='power-magnet';
   activatePower(kind,true);
@@ -854,8 +936,10 @@ function grantProgressPower(){
 }
 function countdownExtras(dt){
   feverTimer=Math.max(0,feverTimer-dt);feverCooldown=Math.max(0,feverCooldown-dt);
+  const orderProtected=slowTimer>0;
   magnetTimer=Math.max(0,magnetTimer-dt);slowTimer=Math.max(0,slowTimer-dt);
-  if(currentOrder){currentOrder.left-=dt;if(currentOrder.left<=0){startOrder();}}
+  // El reloj ahora protege el tiempo del pedido, NO cambia la velocidad de pista.
+  if(currentOrder){if(!orderProtected)currentOrder.left-=dt;if(currentOrder.left<=0)startOrder();}
   renderOrder();
 }
 function serve(z,starter=false) {
@@ -890,7 +974,9 @@ function startGame() {
   lastDifficultyCheck=0;
   updateDifficultyDisplay();
   startOrder();
-  spawnAt=.62;
+  worldDistance=0;nextRowAt=8.3;
+  travelSpeed=11.8*difficultyLevels[currentDifficulty].speed;
+  musicStepIndex=0;musicNextAt=0;musicLastClock=0;musicBpm=arcadeTempo[currentDifficulty];
   // Acción desde el primer segundo: cuatro filas cercanas sin esperas prolongadas.
   // Los niveles muy rápidos dejan distancia de reacción adicional.
   const lead=Math.max(0,difficultyLevels[currentDifficulty].speed-1)*5.4;
@@ -1023,7 +1109,8 @@ function scoreItem(object) {
   announce(details.join(' · '),false,awardedPower?1.15:.9,true);
   updateOrderOnFood(kind);
   world.burst(player,pickZ);
-  playTone(combo?'combo':'point');
+  playTone('bite');
+  if(combo)playTone('combo');
 }
 
 function updateGame(dt) {
@@ -1041,13 +1128,13 @@ function updateGame(dt) {
     announce('¡Ronda '+(round+1)+'!');
     playTone('round');
   }
-  const progress=elapsed/duration;
-  const deltaZ=(8.5+7.5*progress)*difficultyLevels[currentDifficulty].speed*(slowTimer>0?.62:1)*dt;
-  scrolling+=deltaZ;
-  if(elapsed>=spawnAt) {
-    serve(-29);
-    spawnAt=elapsed+(1.23-.25*progress)*difficultyLevels[currentDifficulty].spawnFactor;
-  }
+  // Ritmo constante en cada nivel; cambios de dificultad se interpolan suavemente.
+  // La distancia entre comidas es fija, independiente del tiempo, nivel o fotogramas.
+  const targetSpeed=11.8*difficultyLevels[currentDifficulty].speed;
+  travelSpeed+=(targetSpeed-travelSpeed)*(1-Math.exp(-dt*1.8));
+  const deltaZ=travelSpeed*dt;
+  scrolling+=deltaZ;worldDistance+=deltaZ;
+  while(worldDistance>=nextRowAt){serve(-29.1);nextRowAt+=8.3;}
   for(let i=objects.length-1;i>=0;i--) {
     const object=objects[i];
     const previousZ=object.node.position.z;
@@ -1076,10 +1163,10 @@ function move(amount) {
 
 get('left').addEventListener('click',()=>move(-1));
 get('right').addEventListener('click',()=>move(1));
-start.addEventListener('click',startGame);
+start.addEventListener('click',()=>{ensureAudio();startGame();});
 again.addEventListener('click',startGame);
 get('change-difficulty').addEventListener('click',()=>{setState('intro');renderProgression();start.focus({preventScroll:true});});
-resume.addEventListener('click',continueGame);
+resume.addEventListener('click',()=>{ensureAudio();continueGame();});
 pause.addEventListener('click',()=>state==='paused'?continueGame():stopGame());
 get('menu').addEventListener('click',()=>{
   stopGame(false);
@@ -1140,14 +1227,20 @@ share.addEventListener('click',async ()=>{
 
 let last=performance.now(), time=0, introAccumulator=0;
 function tick(now) {
-  const dt=clamp((now-last)/1000,0,.1);
+  const dt=clamp((now-last)/1000,0,.16);
   last=now;
   if(state==='greeting') {
     greet(dt);
   } else if(state==='playing') {
     time+=dt;
     player+=(lane*laneSpacing-player)*(1-Math.exp(-dt*15));
-    updateGame(dt);
+    // Subpasos estables evitan saltos de colisión en móviles con FPS variables.
+    let remaining=dt;
+    while(remaining>0.000001 && state==='playing'){
+      const step=Math.min(.025,remaining);
+      updateGame(step);remaining-=step;
+    }
+    scheduleMusic();
     feedbackTime=Math.max(0,feedbackTime-dt);
     if(!feedbackTime)feedback.classList.remove('show');
     if(state==='playing')world.render(time,dt,player,Math.abs(lane*laneSpacing-player)>.05,scrolling,back);
