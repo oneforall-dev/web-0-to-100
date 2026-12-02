@@ -833,6 +833,18 @@ function playTone(type){
     }
     return;
   }
+  if(type==='victory'){
+    // Fanfarria arcade original de ~0,85 s: ascenso de notas y acorde de victoria.
+    // Se dispara una sola vez cuando se completa el pedido, sobre la música de fondo.
+    const notes=[72,76,79,84,88],starts=[0,.105,.215,.37,.53];
+    notes.forEach((note,i)=>{
+      const hold=i===4?.30:.13;
+      chipNote(note,at+starts[i],hold,i===4?.12:.095,'square',audio.destination);
+    });
+    chipNote(60,at+.37,.42,.055,'triangle',audio.destination);
+    chipNote(76,at+.53,.30,.055,'triangle',audio.destination);
+    return;
+  }
   const notes={point:[72,79],combo:[76,81,88],miss:[44,40],round:[67,72,79],finish:[64,69,72,76]}[type]||[72];
   notes.forEach((note,i)=>chipNote(note,at+i*.058,type==='miss'?.11:.13,type==='miss'?.043:.060,'square',audio.destination));
 }
@@ -972,9 +984,10 @@ function renderOrder(){
   const meter=get('mission-meter-fill'),width=percentage+'%';
   if(meter.style.width!==width)meter.style.width=width;
 }
-function startFever(){
+function startFever(skipComboSound=false){
   if(feverTimer>0||feverCooldown>0)return;
-  feverTimer=8;feverCooldown=23;unlockAchievement('fever');playTone('combo');
+  feverTimer=8;feverCooldown=23;unlockAchievement('fever');
+  if(!skipComboSound)playTone('combo');
   announce('✨ ¡FIEBRE DORADA! x2',false,1.35,true);
 }
 function updateOrderOnFood(kind){
@@ -985,7 +998,9 @@ function updateOrderOnFood(kind){
     unlockAchievement('chef');
     checkDailyAwards();persistProfile();renderDailyMissions();
     announce('🍽️ ¡Pedido completo! +50',false,1.1,true);
-    if(ordersCompleted%2===1)startFever();
+    // El mismo evento concede los +50 y suena la fanfarria de victoria.
+    playTone('victory');
+    if(ordersCompleted%2===1)startFever(true);
     startOrder();
   }else renderOrder();
 }
