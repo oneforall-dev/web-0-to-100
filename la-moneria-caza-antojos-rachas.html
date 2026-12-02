@@ -58,21 +58,71 @@ body:is([data-state="playing"],[data-state="paused"],[data-state="greeting"]) .g
 .result-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0}.result-stat{font-size:12px;border:1px solid #6e4b7c;padding:7px 9px;border-radius:8px}.result-stat b{display:block;color:#ffca82;font-size:17px;margin-top:2px}
 .result-challenge{font-weight:750;font-size:13px;color:#ffca82;margin:10px 0}
 @media(max-width:800px){body:is([data-state="greeting"],[data-state="playing"],[data-state="paused"]) .stage{height:clamp(255px,calc(100svh - 192px),645px)}.game-dock-top{font-size:10px}.streak-tile{font-size:9px}.replay-panel{max-width:480px}.feedback{top:20%;left:10px}}
+
+/* Inicio visual: el propio escenario original es la imagen de portada. */
+body[data-state="intro"] .machine{display:flex;flex-direction:column;align-items:center;gap:13px;min-height:0}
+body[data-state="intro"] .playfield{order:-1;width:min(100%,780px)}
+body[data-state="intro"] .left{width:min(100%,780px);padding:0}
+body[data-state="intro"] .stage{height:clamp(390px,64svh,590px)}
+body[data-state="intro"] .controls,body[data-state="intro"] .game-dock,body[data-state="intro"] .strip{display:none}
+body[data-state="intro"] .hud,body[data-state="intro"] .feedback{display:none}
+.intro-splash{position:absolute;inset:0;z-index:8;background:linear-gradient(180deg,#21112d00 0%,#21112d0d 29%,#210f3078 63%,#1e0e2ae8 100%);display:flex;align-items:end;justify-content:center;pointer-events:none}
+.splash-content{pointer-events:auto;text-align:center;width:100%;padding:clamp(19px,4vw,42px) 14px 24px}
+.splash-label{display:inline-block;font-size:clamp(10px,1.8vw,13px);font-weight:900;color:#ffe8c1;letter-spacing:.17em;text-shadow:0 2px 8px #130817}
+.splash-content h1{font-size:clamp(43px,9vw,88px);line-height:.95;letter-spacing:-.065em;text-shadow:0 4px 16px #21112e;margin:9px 0 2px}
+.splash-content h1 em{font-style:normal;color:#ffbb60}
+.splash-content p{font-size:clamp(12px,2.5vw,16px);line-height:1.35;color:#fff2dc;text-shadow:0 1px 8px #190d2b;margin:8px 0 15px}
+.start-play{display:inline-flex;min-width:min(85%,330px);justify-content:center;gap:12px;min-height:62px;font-size:clamp(23px,5vw,29px);border-radius:14px;box-shadow:0 6px 0 #aa663f,0 10px 30px #13081988;letter-spacing:.045em}
+.start-play span{font-size:.8em}
+.splash-stats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;color:#f8e0ed;font-weight:800;font-size:12px;margin-top:18px;text-shadow:0 1px 5px #160920}
+.splash-stats strong{color:#ffd38f}
+body:not([data-state="intro"]) .intro-splash{display:none}
+.start-details{border:1px solid #694978;border-radius:13px;background:#281839;width:100%;margin-bottom:9px}
+.start-details summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 19px;font-size:15px;font-weight:850;color:#fff0d0}
+.start-details summary::-webkit-details-marker{display:none}
+.start-details summary::after{content:"▾";color:#ffbb68;font-size:20px}
+.start-details[open] summary::after{content:"▴"}
+.start-details summary strong,.start-details summary small{margin-left:auto;font-size:12px;white-space:nowrap;color:#ffd28c;font-weight:750}
+.start-details-body{padding:2px 16px 15px}
+.start-details .difficulty-chooser,.start-details .mode-chooser,.start-details .skin-chooser,.start-details .replay-panel{max-width:none}
+.start-details .difficulty-chooser{margin-top:7px}
+.start-details .replay-panel{margin:0}
+.mission-hud{position:absolute;top:89px;left:50%;transform:translateX(-50%);z-index:5;width:min(calc(100% - 24px),390px);padding:9px 13px 11px;border:1px solid #f4d397;border-radius:14px;background:linear-gradient(135deg,#241436e8,#40204de0);box-shadow:0 2px 10px #190c2b80;pointer-events:none;text-align:center}
+.mission-head{display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:clamp(11px,2.5vw,13px);letter-spacing:.06em;font-weight:950;color:#ffdc9a}
+.mission-clock{color:#fff2e3;letter-spacing:0}.mission-clock strong{font-size:clamp(16px,4vw,20px)}
+.mission-items{display:flex;align-items:center;justify-content:center;gap:9px;margin:5px 0 7px;font-size:clamp(20px,5.4vw,28px);font-variant-numeric:tabular-nums;font-weight:950;line-height:1.2}
+.mission-item{white-space:nowrap}.mission-item.completed{color:#9cf4c0}.mission-plus{font-size:16px;color:#ffbe74}
+.mission-meter{height:5px;border-radius:8px;background:#b894bb50;overflow:hidden}.mission-meter span{display:block;width:0;height:100%;background:#ffc36d;transition:width .2s}
+body:not([data-state="playing"]):not([data-state="greeting"]):not([data-state="paused"]) .mission-hud{display:none}
+.feedback{top:185px!important;left:12px;z-index:4}
+.fever-label{top:auto;left:50%;bottom:15%;font-size:clamp(13px,3vw,18px)}
+@media(max-width:800px){
+  body[data-state="intro"] .stage{height:clamp(345px,62svh,580px)}
+  .splash-content{padding-bottom:19px}
+  .splash-content h1{font-size:clamp(42px,10vw,72px)}
+  .splash-content p{margin:7px 0 12px}
+  .start-play{min-height:56px;font-size:26px}
+  .splash-stats{margin-top:14px}
+  .start-details summary{padding:14px 13px;font-size:14px}
+  .mission-hud{top:83px;width:calc(100% - 20px);padding:8px 10px 9px}
+  .mission-items{font-size:clamp(20px,5.3vw,25px)}
+  .feedback{top:169px!important;left:10px}
+}
+
 </style>
 </head>
 <body>
 <main class="arcade">
 <header class="mast">
 <div class="wordmark"><span class="mark" aria-hidden="true"><i></i></span><span>LA<br>MONERÍA<span class="wordmark-dot">.</span></span></div>
-<div class="mast-actions"><button id="menu" type="button" class="quiet">Ver menú</button><button id="sound" type="button" class="sound" aria-pressed="false" aria-label="Activar sonido" title="Activar sonido"><span aria-hidden="true">♪</span></button></div>
+<div class="mast-actions"><button id="menu" type="button" class="quiet">Ver menú</button><button id="sound" type="button" class="sound" aria-pressed="true" aria-label="Silenciar música y efectos" title="Silenciar música y efectos"><span aria-hidden="true">♪</span></button></div>
 </header>
 <section class="machine" aria-label="Caza Antojos">
 <div class="left">
 <div class="intro">
-<p class="kicker"><span></span> EL MINIJUEGO DE LA MONERÍA</p>
-<h1>CAZA<br><em>ANTOJOS<span>!</span></em></h1>
-<p class="description">Atrapa lo dulce y lo salado. Esquiva los platos vacíos y supera tu récord.</p>
-<fieldset class="difficulty-chooser" aria-label="Selecciona dificultad inicial">
+<details id="preferences" class="start-details">
+<summary><span>⚙️ Preferencias de juego</span><strong id="pref-summary">Normal · 90 s</strong></summary>
+<div class="start-details-body"><fieldset class="difficulty-chooser" aria-label="Selecciona dificultad inicial">
 <legend>ELIGE TU NIVEL INICIAL</legend>
 <div class="difficulty-options" id="difficulty-options">
 <button class="difficulty-choice" data-difficulty="0" type="button" aria-pressed="false">Novato</button>
@@ -87,13 +137,16 @@ body:is([data-state="playing"],[data-state="paused"],[data-state="greeting"]) .g
 <fieldset class="mode-chooser" aria-label="Duración de partida"><legend>DURACIÓN</legend>
 <div class="mode-options"><button type="button" class="mode-choice" data-mode="classic" aria-pressed="true">Clásico · 90 s</button><button type="button" class="mode-choice" data-mode="quick" aria-pressed="false">Rápido · 30 s</button></div></fieldset>
 <div class="skin-chooser" id="skin-chooser"><strong>VISTE AL MONO</strong><div class="skin-options" id="skin-options"></div></div>
-<button id="start" class="action" type="button" disabled>Jugar ahora <span class="play-icon" aria-hidden="true"></span></button>
-<div class="intro-info"><span id="session-info">3 rondas · 90 segundos</span><span><span aria-hidden="true">★</span> Récord <strong id="best">0</strong></span></div>
-<section class="replay-panel" aria-label="Progreso en el juego">
+</div>
+</details>
+<details class="start-details extras-details">
+<summary><span>🏅 Retos y récords</span><small>Ver mi progreso</small></summary>
+<div class="start-details-body"><section class="replay-panel" aria-label="Progreso en el juego">
 <div class="replay-panel-head"><strong>🎯 Desafíos de hoy</strong><span id="day-label"></span></div><div id="daily-quests" class="quest-list"></div>
 <div class="replay-panel-head"><strong>🏅 Logros y medallas</strong><span id="stars-total">0 ⭐</span></div><div id="achievement-list" class="achievement-list"></div>
 <div class="replay-panel-head"><strong>🏆 Mis mejores partidas</strong><small>Solo este dispositivo</small></div><div class="board-filters"><select id="board-period" aria-label="Periodo del ranking"><option value="today">Hoy</option><option value="week">Semana</option><option value="all" selected>Histórico</option></select><select id="board-mode" aria-label="Modo del ranking"><option value="classic">Clásico · 90s</option><option value="quick">Rápido · 30s</option></select></div><div id="local-leaderboard" class="leaderboard"></div>
-</section>
+</section></div>
+</details>
 </div>
 <div class="round-panel" hidden>
 <p id="round-tag" class="kicker"><span></span> RONDA 1 DE 3</p>
@@ -118,8 +171,22 @@ body:is([data-state="playing"],[data-state="paused"],[data-state="greeting"]) .g
 <div class="playfield">
 <div id="stage" class="stage" aria-label="Pista de tres carriles">
 <canvas id="world" aria-label="Escenario del juego"></canvas>
+<div id="intro-splash" class="intro-splash">
+  <div class="splash-content">
+    <span class="splash-label">LA MONERÍA PRESENTA</span>
+    <h1>CAZA <em>ANTOJOS!</em></h1>
+    <p>¡Atrapa comida, supera tu récord y evita los platos vacíos!</p>
+    <button id="start" class="action start-play" type="button" disabled><span aria-hidden="true">▶</span> JUGAR</button>
+    <div class="splash-stats"><span id="session-info">3 rondas · 90 segundos</span><span>🏆 Récord <strong id="best">0</strong></span></div>
+  </div>
+</div>
 <div class="hud"><div class="hud-badge"><span id="points">0</span><small> PTS</small></div><div id="level" class="hud-level">RONDA 1 / 3</div><div class="hud-badge"><span id="timer">1:30</span></div></div>
 <div id="difficulty-status" class="difficulty-status" aria-live="polite">⚡ <strong id="difficulty-live">Normal</strong><span> · </span><span id="speed-live">1.0×</span><small> AUTO</small></div>
+<div id="mission-hud" class="mission-hud" aria-label="Pedido actual">
+  <div class="mission-head"><span>🎯 PEDIDO ACTUAL</span><span class="mission-clock">⏱ <strong id="mission-time">34</strong>s</span></div>
+  <div class="mission-items"><span id="mission-a" class="mission-item">🫔 0/2</span><span class="mission-plus">+</span><span id="mission-b" class="mission-item">🍦 0/1</span></div>
+  <div class="mission-meter"><span id="mission-meter-fill"></span></div>
+</div>
 <div id="greeting" class="greeting" role="status" hidden></div>
 <div id="feedback" class="feedback" aria-live="polite"></div><div id="fever-label" class="fever-label" hidden>✨ ¡FIEBRE DORADA! <span id="fever-timer">8</span>s · x2</div>
 <div id="overlay" class="stage-overlay" hidden><div class="overlay-card"><h2 id="overlay-title">Pausa</h2><button id="resume" class="action" type="button">Seguir jugando <span class="play-icon" aria-hidden="true"></span></button></div></div>
