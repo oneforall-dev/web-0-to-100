@@ -90,8 +90,12 @@ body:not([data-state="intro"]) .intro-splash{display:none}
 .mission-hud{position:absolute;top:89px;left:50%;transform:translateX(-50%);z-index:5;width:min(calc(100% - 24px),390px);padding:9px 13px 11px;border:1px solid #f4d397;border-radius:14px;background:linear-gradient(135deg,#241436e8,#40204de0);box-shadow:0 2px 10px #190c2b80;pointer-events:none;text-align:center}
 .mission-head{display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:clamp(11px,2.5vw,13px);letter-spacing:.06em;font-weight:950;color:#ffdc9a}
 .mission-clock{color:#fff2e3;letter-spacing:0}.mission-clock strong{font-size:clamp(16px,4vw,20px)}
-.mission-items{display:flex;align-items:center;justify-content:center;gap:9px;margin:5px 0 7px;font-size:clamp(20px,5.4vw,28px);font-variant-numeric:tabular-nums;font-weight:950;line-height:1.2}
-.mission-item{white-space:nowrap}.mission-item.completed{color:#9cf4c0}.mission-plus{font-size:16px;color:#ffbe74}
+.mission-items{display:flex;align-items:center;justify-content:center;gap:clamp(4px,1.4vw,10px);margin:5px 0 7px;font-size:clamp(20px,5.4vw,28px);font-variant-numeric:tabular-nums;font-weight:950;line-height:1.2}
+.mission-item{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:0}
+.mission-food-art{display:block;width:clamp(40px,10vw,53px);height:clamp(40px,10vw,53px);object-fit:contain;flex:none;filter:drop-shadow(0 1px 2px #13082066)}
+.mission-food-count{font-size:clamp(21px,5.4vw,30px);font-weight:950;line-height:1;color:#fff3d5}
+.mission-item.completed .mission-food-count{color:#9cf4c0}
+.mission-plus{font-size:17px;color:#ffbe74;flex:none}
 .mission-meter{height:5px;border-radius:8px;background:#b894bb50;overflow:hidden}.mission-meter span{display:block;width:0;height:100%;background:#ffc36d;transition:width .2s}
 .mission-daily{display:flex;align-items:center;justify-content:space-between;gap:4px;padding-top:7px;margin-top:7px;border-top:1px solid #e1bdce44;font-size:clamp(11px,2.7vw,14px);font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mission-daily .daily-tag{font-size:10px;color:#ffd28e;letter-spacing:.05em}
@@ -208,7 +212,7 @@ body:not([data-state="playing"]):not([data-state="greeting"]):not([data-state="p
 <footer class="strip" aria-label="Antojos del juego"><span>Churros</span><span>Hallacas</span><span>Empanadas</span><span>Helados</span><span>Waffles dulces</span><span>Waffles salados</span></footer>
 </main>
 <dialog id="menu-dialog" aria-labelledby="menu-title"><div class="dialog-head"><h2 id="menu-title">El menú</h2><form method="dialog"><button aria-label="Cerrar menú" class="sound" type="submit">×</button></form></div><div class="menu-items"><section><h3>Dulce</h3><ul><li>Churros</li><li>Helados</li><li>Waffles dulces</li></ul></section><section><h3>Salado</h3><ul><li>Hallacas</li><li>Empanadas</li><li>Waffles salados</li></ul></section></div></dialog>
-<script>function createCanvasWorld(canvas) {
+<script>function createCanvasWorld(canvas,iconOnly=false) {
   const ctx=canvas.getContext('2d');
   if(!ctx)throw new Error('Canvas is unavailable');
   const items=new Set(), sparks=[];
@@ -223,8 +227,8 @@ body:not([data-state="playing"]):not([data-state="greeting"]):not([data-state="p
     canvas.height=Math.round(height*dpr);
   }
 
-  new ResizeObserver(resize).observe(canvas);
-  resize();
+  if(iconOnly){width=128;height=128;dpr=1;canvas.width=128;canvas.height=128;}
+  else {new ResizeObserver(resize).observe(canvas);resize();}
 
   function ellipse(x,y,rx,ry,color) {
     ctx.fillStyle=color;
@@ -476,6 +480,14 @@ body:not([data-state="playing"]):not([data-state="greeting"]):not([data-state="p
   }
 
   return {
+    icon(kind){
+      // Exactamente el mismo drawFood del escenario, sobre fondo transparente.
+      if(!iconOnly)return '';
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.clearRect(0,0,128,128);
+      drawFood(kind,64,104,100,0);
+      return canvas.toDataURL('image/png');
+    },
     render(age,dt,player,walking,offset,pose) {
       time=age;
       shake=Math.max(0,shake-dt*1.8);
@@ -560,6 +572,32 @@ function createWorld(canvas) { return createCanvasWorld(canvas); }
 
 
 const get = id => document.getElementById(id);
+// Miniaturas originales: el MISMO dibujo vectorial de los alimentos del juego.
+let foodIconPainter=null;
+const foodArtURLs=new Map();
+function foodArtURL(kind){
+  if(!foodArtURLs.has(kind)){
+    if(!foodIconPainter)foodIconPainter=createCanvasWorld(document.createElement('canvas'),true);
+    foodArtURLs.set(kind,foodIconPainter.icon(kind));
+  }
+  return foodArtURLs.get(kind);
+}
+function updateMissionItem(target,kind,completed,needed){
+  const key=kind+':'+completed+'/'+needed;
+  if(target.dataset.foodKey!==key){
+    const icon=document.createElement('img');
+    icon.className='mission-food-art';
+    icon.src=foodArtURL(kind);
+    icon.alt=foodLabels[kind];
+    icon.width=50;icon.height=50;icon.decoding='async';
+    const tally=document.createElement('strong');
+    tally.className='mission-food-count';
+    tally.textContent=completed+'/'+needed;
+    target.replaceChildren(icon,tally);
+    target.dataset.foodKey=key;
+  }
+  target.classList.toggle('completed',completed>=needed);
+}
 const stage = get('stage');
 const start = get('start');
 const pause = get('pause');
@@ -926,11 +964,9 @@ function renderOrder(){
   const compact='🍽️ '+a+' · '+b+' · '+remaining+'s';
   const dock=get('order-status');
   if(dock.textContent!==compact)dock.textContent=compact;
-  const first=get('mission-a'),second=get('mission-b');
-  if(first.textContent!==a)first.textContent=a;
-  if(second.textContent!==b)second.textContent=b;
-  first.classList.toggle('completed',o.done[o.a]>=o.needed[o.a]);
-  second.classList.toggle('completed',o.done[o.b]>=o.needed[o.b]);
+  // Arte original de la pista en lugar de emoji genérico.
+  updateMissionItem(get('mission-a'),o.a,o.done[o.a],o.needed[o.a]);
+  updateMissionItem(get('mission-b'),o.b,o.done[o.b],o.needed[o.b]);
   const time=get('mission-time');if(time.textContent!==String(remaining))time.textContent=remaining;
   const percentage=100*(o.done[o.a]+o.done[o.b])/(o.needed[o.a]+o.needed[o.b]);
   const meter=get('mission-meter-fill'),width=percentage+'%';
