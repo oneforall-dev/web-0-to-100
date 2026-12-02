@@ -93,8 +93,11 @@ body:not([data-state="intro"]) .intro-splash{display:none}
 .mission-items{display:flex;align-items:center;justify-content:center;gap:9px;margin:5px 0 7px;font-size:clamp(20px,5.4vw,28px);font-variant-numeric:tabular-nums;font-weight:950;line-height:1.2}
 .mission-item{white-space:nowrap}.mission-item.completed{color:#9cf4c0}.mission-plus{font-size:16px;color:#ffbe74}
 .mission-meter{height:5px;border-radius:8px;background:#b894bb50;overflow:hidden}.mission-meter span{display:block;width:0;height:100%;background:#ffc36d;transition:width .2s}
+.mission-daily{display:flex;align-items:center;justify-content:space-between;gap:4px;padding-top:7px;margin-top:7px;border-top:1px solid #e1bdce44;font-size:clamp(11px,2.7vw,14px);font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mission-daily .daily-tag{font-size:10px;color:#ffd28e;letter-spacing:.05em}
+.mission-daily span.finished{color:#a8f3b7}
 body:not([data-state="playing"]):not([data-state="greeting"]):not([data-state="paused"]) .mission-hud{display:none}
-.feedback{top:185px!important;left:12px;z-index:4}
+.feedback{top:225px!important;left:12px;z-index:4}
 .fever-label{top:auto;left:50%;bottom:15%;font-size:clamp(13px,3vw,18px)}
 @media(max-width:800px){
   body[data-state="intro"] .stage{height:clamp(345px,62svh,580px)}
@@ -106,7 +109,7 @@ body:not([data-state="playing"]):not([data-state="greeting"]):not([data-state="p
   .start-details summary{padding:14px 13px;font-size:14px}
   .mission-hud{top:83px;width:calc(100% - 20px);padding:8px 10px 9px}
   .mission-items{font-size:clamp(20px,5.3vw,25px)}
-  .feedback{top:169px!important;left:10px}
+  .feedback{top:204px!important;left:10px}
 }
 
 </style>
@@ -186,6 +189,12 @@ body:not([data-state="playing"]):not([data-state="greeting"]):not([data-state="p
   <div class="mission-head"><span>🎯 PEDIDO ACTUAL</span><span class="mission-clock">⏱ <strong id="mission-time">34</strong>s</span></div>
   <div class="mission-items"><span id="mission-a" class="mission-item">🫔 0/2</span><span class="mission-plus">+</span><span id="mission-b" class="mission-item">🍦 0/1</span></div>
   <div class="mission-meter"><span id="mission-meter-fill"></span></div>
+  <div class="mission-daily" aria-label="Desafíos de hoy">
+    <span class="daily-tag">HOY</span>
+    <span id="mission-daily-food">🍴 0/3</span>
+    <span id="mission-daily-orders">🍽️ 0/2</span>
+    <span id="mission-daily-chain">🔥 0/4</span>
+  </div>
 </div>
 <div id="greeting" class="greeting" role="status" hidden></div>
 <div id="feedback" class="feedback" aria-live="polite"></div><div id="fever-label" class="fever-label" hidden>✨ ¡FIEBRE DORADA! <span id="fever-timer">8</span>s · x2</div>
@@ -624,6 +633,18 @@ function questDefinitions(){return [
   {id:'orders',label:'Completa 2 pedidos relámpago',count:2,progress:()=>ensureDaily().orders},
   {id:'chain',label:'Consigue una racha de 4',count:4,progress:()=>ensureDaily().bestChain}
 ]}
+function renderDailyMissions(){
+  const quests=questDefinitions();
+  const fields=['mission-daily-food','mission-daily-orders','mission-daily-chain'];
+  quests.forEach((q,index)=>{
+    const node=get(fields[index]);
+    const n=Math.min(q.count,q.progress());
+    const icon=index===0?foodIcons[dailyFood()]:index===1?'🍽️':'🔥';
+    const label=icon+' '+n+'/'+q.count+(n===q.count?' ✓':'');
+    if(node.textContent!==label)node.textContent=label;
+    node.classList.toggle('finished',n>=q.count);
+  });
+}
 function renderProgression(){
   ensureDaily();get('day-label').textContent=dayKey();
   get('daily-quests').innerHTML=questDefinitions().map(q=>{const n=Math.min(q.count,q.progress());const done=profile.daily.claimed.includes(q.id);return '<div class="quest-row '+(done?'done':'')+'"><span>'+(done?'✅ ':'')+q.label+'</span><b>'+n+'/'+q.count+'</b></div>'}).join('');
@@ -912,7 +933,7 @@ function updateOrderOnFood(kind){
   if(Object.keys(currentOrder.needed).every(k=>currentOrder.done[k]>=currentOrder.needed[k])){
     ordersCompleted++;ensureDaily().orders++;score+=50;
     unlockAchievement('chef');
-    checkDailyAwards();persistProfile();
+    checkDailyAwards();persistProfile();renderDailyMissions();
     announce('🍽️ ¡Pedido completo! +50',false,1.1,true);
     if(ordersCompleted%2===1)startFever();
     startOrder();
@@ -973,7 +994,7 @@ function startGame() {
   recentPerformance.length=0;
   lastDifficultyCheck=0;
   updateDifficultyDisplay();
-  startOrder();
+  startOrder();renderDailyMissions();
   worldDistance=0;nextRowAt=8.3;
   travelSpeed=11.8*difficultyLevels[currentDifficulty].speed;
   musicStepIndex=0;musicNextAt=0;musicLastClock=0;musicBpm=arcadeTempo[currentDifficulty];
@@ -1092,7 +1113,7 @@ function scoreItem(object) {
   if(bonus+1>=4)unlockAchievement('streak');
   if(profile.lifetimeFood>=50)unlockAchievement('veteran');
   const d=ensureDaily();d.foods[kind]=(d.foods[kind]||0)+1;d.bestChain=Math.max(d.bestChain,bestFoodChain);
-  checkDailyAwards();
+  checkDailyAwards();renderDailyMissions();
   notePerformance('food');
   persistProfile();
 
