@@ -250,7 +250,7 @@ body[data-state="intro"] .controls>.feedback,body[data-state="result"] .controls
   if(!ctx)throw new Error('Canvas is unavailable');
   const items=new Set(), sparks=[];
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let width=1,height=1,dpr=1,shift=0,shake=0,time=0;
+  let width=1,height=1,dpr=1,shift=0,shake=0,time=0,runCycle=0;
 
   function resize() {
     width=canvas.clientWidth || 1;
@@ -381,22 +381,35 @@ body[data-state="intro"] .controls>.feedback,body[data-state="result"] .controls
     booth(1,-8.5);
   }
 
-  function drawChef({x,s,time,tilt,pose}) {
+  function drawChef({x,s,time,tilt,pose,runCycle=0,runSpeed=0}) {
+    const running=runSpeed>0;
+    const stride=running?Math.sin(runCycle):0;
     ctx.save();
-    ctx.translate(x,Math.sin(time*5)*s*.028);
+    // El rebote sigue la cadencia de las piernas y se detiene al pausar.
+    ctx.translate(x,(running?Math.sin(runCycle*2)*.021:Math.sin(time*5)*.028)*s);
     ctx.rotate(tilt);
     const facing=Math.cos(Math.PI*pose.turn);
     const back=facing<0;
     ctx.scale(.43+.57*Math.abs(facing),1);
     const brown='#76414c',tan='#be7257', peach='#ffc18d', cream=({clasico:'#fff4db',oro:'#ffd46a',rosa:'#f5a3c3',cielo:'#9cdbe5'}[document.body.dataset.chefSkin]||'#fff4db'), cocoa='#452437';
-    ellipse(-.24*s,-.13*s,.20*s,.145*s,brown);
-    ellipse(.24*s,-.13*s,.20*s,.145*s,brown);
+    // Las piernas alternan el apoyo y el levantamiento en cada paso.
+    // Se dibujan detrás del cuerpo, conservando los pies originales del mono.
+    for(const side of [-1,1]) {
+      const step=running?Math.sin(runCycle+(side===1?Math.PI:0)):0;
+      const kick=step*.22, lift=Math.max(0,step)*.10;
+      ctx.save();
+      ctx.translate((side*.24+kick*.48)*s,(-.29-lift*.35)*s);
+      ctx.rotate(-step*.21);
+      ellipse(0,0,.16*s,.24*s,side<0?'#a85f4f':tan);
+      ctx.restore();
+      ellipse((side*.24+kick)*s,(-.12-lift)*s,.215*s,.145*s,brown);
+    }
     ellipse(0,-.58*s,.45*s,.48*s,brown);
-    ellipse(-.42*s,-.64*s,.15*s,.29*s,tan);
-    ellipse(-.49*s,-.44*s,.12*s,.12*s,peach);
+    ellipse((-.42+stride*.065)*s,-.64*s,.15*s,.29*s,tan);
+    ellipse((-.49+stride*.075)*s,-.44*s,.12*s,.12*s,peach);
     ctx.save();
     ctx.translate(.37*s,-.83*s);
-    ctx.rotate(-.33-pose.wave);
+    ctx.rotate(-.33-pose.wave+(running?stride*.17:0));
     ellipse(0,.15*s,.15*s,.26*s,tan);
     ellipse(0,.42*s,.12*s,.12*s,peach);
     ctx.restore();
@@ -521,8 +534,10 @@ body[data-state="intro"] .controls>.feedback,body[data-state="result"] .controls
       drawFood(kind,64,104,100,0);
       return canvas.toDataURL('image/png');
     },
-    render(age,dt,player,walking,offset,pose) {
+    render(age,dt,player,walking,offset,pose,runSpeed=0) {
       time=age;
+      // La fase acumula el avance, evitando saltos al cambiar de dificultad.
+      if(runSpeed>0&&dt>0)runCycle=(runCycle+dt*(8+Math.min(3,runSpeed)*3.1))%(Math.PI*2);
       shake=Math.max(0,shake-dt*1.8);
       shift=player*.18+(reduced.matches?0:Math.sin(age*52)*shake*.15);
       ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -535,7 +550,7 @@ body[data-state="intro"] .controls>.feedback,body[data-state="result"] .controls
           ellipse(x,y,s*.56,s*.17,'#4a315a');
           ctx.save();
           ctx.translate(0,y);
-          drawChef({x,s,time,tilt:walking?Math.sin(age*16)*.04:0,pose});
+          drawChef({x,s,time,tilt:walking?Math.sin(age*16)*.04:0,pose,runCycle,runSpeed});
           ctx.restore();
         } else drawFood(figure.kind,x,y,s,age+figure.position.x);
       }
@@ -1425,7 +1440,7 @@ function tick(now) {
     scheduleMusic();
     feedbackTime=Math.max(0,feedbackTime-dt);
     if(!feedbackTime)feedback.classList.remove('show');
-    if(state==='playing')world.render(time,dt,player,Math.abs(lane*laneSpacing-player)>.05,scrolling,back);
+    if(state==='playing')world.render(time,dt,player,Math.abs(lane*laneSpacing-player)>.05,scrolling,back,travelSpeed/11.8);
   } else if(state==='paused') {
     world.render(time,0,player,false,scrolling,back);
   } else {
