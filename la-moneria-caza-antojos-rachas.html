@@ -689,7 +689,7 @@ let selectedDifficulty=2, currentDifficulty=2, lastDifficultyCheck=0;
 let adaptivePace=0;
 function effectiveSpeed(){return Math.min(3,Math.max(.65,difficultyLevels[currentDifficulty].speed+adaptivePace));}
 function updateLiveSpeed(){
-  const value=(state==='playing'?travelSpeed/11.8:effectiveSpeed()).toFixed(1)+'×';
+  const value=(state==='playing'?travelSpeed/11.8:effectiveSpeed()).toFixed(2).replace(/0$/,'')+'×';
   const label=get('speed-live');
   if(label.textContent!==value)label.textContent=value;
 }
