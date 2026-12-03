@@ -116,6 +116,30 @@ body:not([data-state="playing"]):not([data-state="greeting"]):not([data-state="p
   .feedback{top:204px!important;left:10px}
 }
 
+
+/* Comentarios de recogida fuera de la pista: siempre debajo del pedido y nunca encima de los platos. */
+.controls{position:relative;gap:clamp(5px,1.5vw,12px)}
+.controls>.feedback{
+  position:relative;inset:auto!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
+  flex:1 1 auto;min-width:0;height:44px;max-width:none!important;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;color:#ffc875;text-shadow:0 1px 3px #250f33;
+  text-align:center!important;line-height:1.18!important;
+  font-size:clamp(11px,2.7vw,15px)!important;font-weight:850;
+  white-space:normal!important;overflow:hidden;overflow-wrap:break-word;
+  pointer-events:none;z-index:1;transform:none!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important
+}
+.controls>.feedback.show{animation-name:pickupBelowGame!important;animation-timing-function:ease-out}
+@keyframes pickupBelowGame{
+  0%{opacity:0}12%,75%{opacity:1}100%{opacity:0}
+}
+body[data-state="intro"] .controls>.feedback,body[data-state="result"] .controls>.feedback{opacity:0!important}
+@media(max-width:800px){
+  .controls>.feedback{height:44px;font-size:clamp(10px,3vw,13px)!important}
+  .touch-controls{flex:none}
+  .controls>.pause{flex:none}
+}
 </style>
 </head>
 <body>
@@ -201,11 +225,11 @@ body:not([data-state="playing"]):not([data-state="greeting"]):not([data-state="p
   </div>
 </div>
 <div id="greeting" class="greeting" role="status" hidden></div>
-<div id="feedback" class="feedback" aria-live="polite"></div><div id="fever-label" class="fever-label" hidden>✨ ¡FIEBRE DORADA! <span id="fever-timer">8</span>s · x2</div>
+<div id="fever-label" class="fever-label" hidden>✨ ¡FIEBRE DORADA! <span id="fever-timer">8</span>s · x2</div>
 <div id="overlay" class="stage-overlay" hidden><div class="overlay-card"><h2 id="overlay-title">Pausa</h2><button id="resume" class="action" type="button">Seguir jugando <span class="play-icon" aria-hidden="true"></span></button></div></div>
 <p id="graphics-error" class="graphics-error" hidden>El escenario no se pudo cargar en este navegador.</p>
 </div>
-<div class="controls"><span class="desktop-controls"><kbd>←</kbd> <kbd>→</kbd> <span>Mueve al mono</span></span><div class="touch-controls" aria-label="Controles de movimiento"><button type="button" id="left" aria-label="Mover a la izquierda">←</button><button type="button" id="right" aria-label="Mover a la derecha">→</button></div><button id="pause" class="quiet pause" type="button" disabled>Pausar</button></div>
+<div class="controls"><span class="desktop-controls"><kbd>←</kbd> <kbd>→</kbd> <span>Mueve al mono</span></span><div class="touch-controls" aria-label="Controles de movimiento"><button type="button" id="left" aria-label="Mover a la izquierda">←</button><button type="button" id="right" aria-label="Mover a la derecha">→</button></div><div id="feedback" class="feedback" aria-live="polite" aria-atomic="true"></div><button id="pause" class="quiet pause" type="button" disabled>Pausar</button></div>
 <div id="game-dock" class="game-dock" aria-live="off"><div class="game-dock-top"><span id="order-status">🍽️ Próximo pedido</span><span id="power-status">🛡️ —</span></div><div id="streak-track" class="streak-track"></div></div>
 </div>
 </section>
