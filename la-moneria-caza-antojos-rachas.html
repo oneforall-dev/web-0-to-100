@@ -140,6 +140,15 @@ body[data-state="intro"] .controls>.feedback,body[data-state="result"] .controls
   .touch-controls{flex:none}
   .controls>.pause{flex:none}
 }
+
+/* La señal del cambio de ritmo se ve en el marcador, sin tapar la pista. */
+.difficulty-status.speed-rising{animation:speedShiftUp 1.3s ease-out}
+.difficulty-status.speed-falling{animation:speedShiftDown 1.3s ease-out}
+@keyframes speedShiftUp{0%,65%{box-shadow:0 0 0 2px #ffcb67,0 0 18px #ffcb67aa;background:#472550}100%{box-shadow:0 2px 9px #190d2b77}}
+@keyframes speedShiftDown{0%,65%{box-shadow:0 0 0 2px #93e1f4,0 0 18px #93e1f4aa;background:#273c52}100%{box-shadow:0 2px 9px #190d2b77}}
+@media(prefers-reduced-motion:reduce){
+  .difficulty-status.speed-rising,.difficulty-status.speed-falling{animation:none}
+}
 </style>
 </head>
 <body>
@@ -675,6 +684,15 @@ let resultCard=null;
 // Cada alimento conserva su propio preconteo, independientemente de los demás.
 const foodCounts = new Map(foods.map(kind => [kind, 0]));
 let selectedDifficulty=2, currentDifficulty=2, lastDifficultyCheck=0;
+// Ajuste de ritmo por rendimiento, además de los seis niveles.
+// En Extremo el máximo es 3×; en Novato se puede facilitar hasta 0,65×.
+let adaptivePace=0;
+function effectiveSpeed(){return Math.min(3,Math.max(.65,difficultyLevels[currentDifficulty].speed+adaptivePace));}
+function updateLiveSpeed(){
+  const value=(state==='playing'?travelSpeed/11.8:effectiveSpeed()).toFixed(1)+'×';
+  const label=get('speed-live');
+  if(label.textContent!==value)label.textContent=value;
+}
 const recentPerformance=[];
 
 const foodIcons={churros:'🥨',hallacas:'🫔',empanadas:'🥟',helados:'🍦',dulce:'🧇',salado:'🧇'};
@@ -732,7 +750,7 @@ get('board-mode').addEventListener('change',renderProgression);get('board-period
 function updateDifficultyDisplay() {
   const profile=difficultyLevels[currentDifficulty];
   get('difficulty-live').textContent=profile.name;
-  get('speed-live').textContent=profile.speed.toFixed(2).replace(/0$/,'')+'×';
+  updateLiveSpeed();
   for(const button of document.querySelectorAll('.difficulty-choice')) {
     button.setAttribute('aria-pressed',String(Number(button.dataset.difficulty)===selectedDifficulty));
   }
@@ -758,26 +776,51 @@ function notePerformance(event) {
 }
 
 function adjustDifficulty() {
-  if(elapsed<12 || elapsed-lastDifficultyCheck<11)return;
+  // Evaluación a intervalos claros: una vez cada 9 segundos (7 en modo rápido).
+  // Antes se exigían demasiadas condiciones simultáneas: por eso no cambiaba.
+  const period=selectedMode==='quick'?7:9;
+  if(elapsed<period || elapsed-lastDifficultyCheck<period)return;
   lastDifficultyCheck=elapsed;
-  if(recentPerformance.length<6)return;
   const window=recentPerformance.splice(0);
   const hits=window.filter(x=>x==='food').length;
-  const misses=window.filter(x=>x==='miss').length;
-  const losses=window.filter(x=>x==='lost').length;
+  const misses=window.filter(x=>x==='miss'||x==='lost').length;
   const plates=window.filter(x=>x==='plate').length;
-  const longest=Math.max(...foodCounts.values());
+  const attempts=hits+misses;
+  if(attempts<3 && plates<2)return;
+  const accuracy=hits/Math.max(1,attempts);
   let direction=0;
-  if(misses>=3 || losses>=2 || plates>=2 || (misses+losses>=2 && hits<=2)) {
+  if(plates>=2 && hits<=2 || misses>=3 && accuracy<.45) {
     direction=-1;
-  } else if(hits>=4 && misses<=1 && losses===0 && plates===0 && longest>=3) {
+  } else if(hits>=3 && accuracy>=.60 && plates<=1) {
+    direction=1;
+  } else if(hits>=3 && streak>=4 && plates<=1 && accuracy>=.50) {
     direction=1;
   }
+  if(!direction)return;
   const next=clamp(currentDifficulty+direction,0,difficultyLevels.length-1);
-  if(next===currentDifficulty)return;
-  currentDifficulty=next;
+  let message;
+  if(next!==currentDifficulty){
+    currentDifficulty=next;
+    adaptivePace=0;
+    message=(direction>0?'🔥 ¡Aumenta a ':'🛟 ¡Baja a ')+difficultyLevels[currentDifficulty].name+'!';
+  }else if(direction>0){
+    // Hasta estando en Extremo, mejorar mantiene una progresión visible (2,8 → 3×).
+    const nextPace=Math.min(.2,Math.round((adaptivePace+.1)*100)/100);
+    if(nextPace===adaptivePace)return;
+    adaptivePace=nextPace;
+    message='🔥 ¡Extremo más rápido!';
+  }else{
+    const nextPace=Math.max(-.1,Math.round((adaptivePace-.05)*100)/100);
+    if(nextPace===adaptivePace)return;
+    adaptivePace=nextPace;
+    message='🛟 ¡Ritmo más tranquilo!';
+  }
   updateDifficultyDisplay();
-  announce((direction>0?'🔥 ¡Subes a ':'🛟 ¡Bajas a ')+difficultyLevels[currentDifficulty].name+'!',false,1.4,true);
+  const badge=get('difficulty-status');
+  badge.classList.remove('speed-rising','speed-falling');
+  void badge.offsetWidth;
+  badge.classList.add(direction>0?'speed-rising':'speed-falling');
+  announce(message,false,1.35,true);
 }
 let world;
 
@@ -930,6 +973,7 @@ function updateRound() {
 }
 
 function updateHud() {
+  updateLiveSpeed();
   const points=get('points');if(points.textContent!==String(score))points.textContent=score;
   const left=Math.max(0,Math.ceil(duration-elapsed));
   const clock=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
@@ -1105,13 +1149,14 @@ function startGame() {
   deck=[];
   for(const kind of foods)foodCounts.set(kind,0);
   currentDifficulty=selectedDifficulty;
+  adaptivePace=0;
   recentPerformance.length=0;
   lastDifficultyCheck=0;
   updateDifficultyDisplay();
   startOrder();renderDailyMissions();
   worldDistance=0;nextRowAt=8.3;
   safeCorridor=previousFoodLane=0;rowsAfterLaneChange=0;
-  travelSpeed=11.8*difficultyLevels[currentDifficulty].speed;
+  travelSpeed=11.8*effectiveSpeed();
   musicStepIndex=0;musicNextAt=0;musicLastClock=0;musicBpm=arcadeTempo[currentDifficulty];
   // Acción desde el primer segundo: cuatro filas cercanas sin esperas prolongadas.
   // Los niveles muy rápidos dejan distancia de reacción adicional.
@@ -1266,7 +1311,7 @@ function updateGame(dt) {
   }
   // Ritmo constante en cada nivel; cambios de dificultad se interpolan suavemente.
   // La distancia entre comidas es fija, independiente del tiempo, nivel o fotogramas.
-  const targetSpeed=11.8*difficultyLevels[currentDifficulty].speed;
+  const targetSpeed=11.8*effectiveSpeed();
   travelSpeed+=(targetSpeed-travelSpeed)*(1-Math.exp(-dt*1.8));
   const deltaZ=travelSpeed*dt;
   scrolling+=deltaZ;worldDistance+=deltaZ;
